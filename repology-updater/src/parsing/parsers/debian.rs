@@ -284,6 +284,15 @@ mod tests {
     );
 
     parser_test_ok!(
+        DebianSourcesParser::new(DebianParserOptions{
+            allowed_vcs_urls_regex: Some(r"^https://salsa\.debian\.org/".into()),
+            ..Default::default()
+        }).unwrap(),
+        fixture => "ok_debian_sources",
+        variant => "allow_vcs_urls",
+    );
+
+    parser_test_ok!(
         WakeMeOpsPackagesParser::new(DebianParserOptions::default()).unwrap(),
         fixture => "ok_wakemeops_packages",
     );
