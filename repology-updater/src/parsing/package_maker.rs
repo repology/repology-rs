@@ -278,6 +278,12 @@ impl PackageMaker {
         self
     }
 
+    pub fn set_cpe(&mut self, vendor: impl Into<String>, product: impl Into<String>) -> &mut Self {
+        self.cpe_vendor = Some(vendor.into());
+        self.cpe_product = Some(product.into());
+        self
+    }
+
     pub fn finalize(self) -> Result<ParsedPackage, PackageParsingError> {
         let projectname_seed = self
             .projectname_seed
@@ -667,5 +673,14 @@ mod tests {
             finalize_test_package(pkg).flags,
             PackageFlags::Devel | PackageFlags::Untrusted
         );
+    }
+
+    #[test]
+    fn test_cpe() {
+        let mut pkg = PackageMaker::default();
+        pkg.set_cpe("foo", "bar");
+        let package = finalize_test_package(pkg);
+        assert_eq!(package.cpe_vendor, Some("foo".into()));
+        assert_eq!(package.cpe_product, Some("bar".into()));
     }
 }
