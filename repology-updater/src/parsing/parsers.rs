@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2025 Dmitry Marakasov <amdmi3@amdmi3.ru>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+mod debian;
 mod freebsd;
 mod repodata;
 mod stalix;
@@ -21,6 +22,10 @@ pub fn create_parser_options_yaml(
         "RepodataParser" => {
             let options: repodata::RepodataParserOptions = serde_saphyr::from_str(options_yaml)?;
             Ok(Box::new(repodata::RepodataParser::new(options)))
+        }
+        "DebianSourcesParser" => {
+            let options: debian::DebianSourcesParserOptions = serde_saphyr::from_str(options_yaml)?;
+            Ok(Box::new(debian::DebianSourcesParser::new(options)?))
         }
         _ => Err(anyhow::anyhow!("invalid parser name {}", name)),
     }
