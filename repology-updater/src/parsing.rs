@@ -8,6 +8,7 @@ mod testing;
 mod error;
 mod package_maker;
 mod parser;
+mod readers;
 mod utils;
 
 pub mod parsers;

@@ -8,6 +8,7 @@
 #![feature(file_buffered)]
 #![feature(iter_collect_into)]
 #![feature(iter_intersperse)]
+#![feature(iterator_try_collect)]
 #![feature(test)]
 #![feature(trait_alias)]
 

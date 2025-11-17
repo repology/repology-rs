@@ -2852,6 +2852,7 @@ dependencies = [
  "clap",
  "faine",
  "futures-util",
+ "indoc",
  "insta",
  "libversion",
  "mockito",
