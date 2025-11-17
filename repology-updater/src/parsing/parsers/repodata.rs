@@ -285,7 +285,7 @@ impl RepodataParser {
 }
 
 impl PackageParser for RepodataParser {
-    #[tracing::instrument(name = "PackageParser", skip_all, fields(options = ?self.options))]
+    #[tracing::instrument(name = "RepodataParser", skip_all, fields(options = ?self.options))]
     fn parse(&self, path: &Path, process: &mut dyn PackageProcessor) -> anyhow::Result<()> {
         let metadata: data::Metadata = serde_xml_rs::from_reader(File::open_buffered(path)?)?;
 
