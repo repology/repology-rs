@@ -73,8 +73,10 @@ where
                     if let Some(line) = line.strip_prefix(' ') {
                         if let Some(key) = &self.current_key {
                             let multiline = self.current_data.get_mut(key).expect("key must exist for it is added to the map along with storing it in current_key");
-                            *multiline += line;
-                            *multiline += "\n";
+                            if !multiline.is_empty() && !multiline.ends_with('\n') {
+                                multiline.push('\n');
+                            }
+                            multiline.push_str(line);
                         } else {
                             return Some(Err(Error {
                                 kind: ErrorKind::MultilineWithoutKey,
@@ -83,11 +85,7 @@ where
                         }
                     } else if let Some((key, value)) = line.split_once(":") {
                         let value = value.trim_start();
-                        if value.is_empty() {
-                            self.current_key = Some(key.to_string())
-                        } else {
-                            self.current_key = None;
-                        }
+                        self.current_key = Some(key.to_string());
                         self.current_data.insert(key.to_string(), value.to_string());
                     } else {
                         return Some(Err(Error {
@@ -145,7 +143,7 @@ mod tests {
                 hash_map! {
                     "A1" => "a1",
                     "A2" => "a2",
-                    "A3" => "a31\na32\n",
+                    "A3" => "a31\na32",
                     "A4" => "a4",
                 },
                 hash_map! {
@@ -197,6 +195,20 @@ mod tests {
                 .try_collect::<Vec<_>>()
                 .unwrap(),
             vec![hash_map! {"a" => "", "b" => "c"}]
+        );
+    }
+
+    #[test]
+    fn test_multiline_from_key_line() {
+        assert_eq!(
+            DebianReader::new(BufReader::new(
+                b"Go-Import-Path: gorgonia.org/tensor,\n github.com/gorgonia/tensor,\n" as &[u8]
+            ))
+            .try_collect::<Vec<_>>()
+            .unwrap(),
+            vec![
+                hash_map! {"Go-Import-Path" => "gorgonia.org/tensor,\ngithub.com/gorgonia/tensor,"}
+            ]
         );
     }
 
