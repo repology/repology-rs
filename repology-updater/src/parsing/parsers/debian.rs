@@ -127,9 +127,8 @@ impl PackageParser for DebianSourcesParser {
 mod tests {
     use super::*;
 
-    parser_test!(
+    parser_test_ok!(
         DebianSourcesParser::new(DebianSourcesParserOptions::default()).unwrap(),
-        debian,
-        ok
+        fixture => "ok",
     );
 }

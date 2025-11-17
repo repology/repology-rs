@@ -92,5 +92,5 @@ impl PackageParser for YacpParser {
 mod tests {
     use super::*;
 
-    parser_test!(YacpParser {}, yacp, ok);
+    parser_test_ok!(YacpParser {}, fixture => "ok");
 }

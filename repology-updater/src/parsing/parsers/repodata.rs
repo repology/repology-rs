@@ -306,45 +306,40 @@ impl PackageParser for RepodataParser {
 mod tests {
     use super::*;
 
-    parser_test!(
+    parser_test_ok!(
         RepodataParser::new(RepodataParserOptions {
             disttags: vec!["el".to_string()],
             ..Default::default()
         }),
-        repodata,
-        ok_centos
+        fixture => "ok_centos",
     );
-    parser_test!(
+    parser_test_ok!(
         RepodataParser::new(RepodataParserOptions {
             disttags: vec!["fc".to_string()],
             ..Default::default()
         }),
-        repodata,
-        ok_fedora
+        fixture => "ok_fedora",
     );
-    parser_test!(
+    parser_test_ok!(
         RepodataParser::new(RepodataParserOptions {
             disttags: vec!["fc".to_string()],
             ..Default::default()
         }),
-        repodata,
-        ok_rpmfusion
+        fixture => "ok_rpmfusion",
     );
-    parser_test!(
+    parser_test_ok!(
         RepodataParser::new(RepodataParserOptions {
             disttags: vec!["fcrawhide".to_string()],
             binnames_from_provides: false,
             ..Default::default()
         }),
-        repodata,
-        ok_terra
+        fixture => "ok_terra",
     );
-    parser_test!(
+    parser_test_ok!(
         RepodataParser::new(RepodataParserOptions {
             disttags: vec!["mamba".to_string()],
             ..Default::default()
         }),
-        repodata,
-        ok_openmamba
+        fixture => "ok_openmamba",
     );
 }

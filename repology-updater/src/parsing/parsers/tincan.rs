@@ -108,5 +108,5 @@ impl PackageParser for TinCanParser {
 mod tests {
     use super::*;
 
-    parser_test!(TinCanParser {}, tincan, ok);
+    parser_test_ok!(TinCanParser {}, fixture => "ok");
 }

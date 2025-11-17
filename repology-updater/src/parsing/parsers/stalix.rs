@@ -96,7 +96,7 @@ impl PackageParser for StalIxParser {
 mod tests {
     use super::*;
 
-    parser_test!(StalIxParser {}, stalix, ok);
-    parser_test!(StalIxParser {}, stalix, error_bad_lang_module);
-    parser_test!(StalIxParser {}, stalix, error_bad_json);
+    parser_test_ok!(StalIxParser {}, fixture => "ok");
+    parser_test_err!(StalIxParser {}, fixture => "error_bad_lang_module");
+    parser_test_err!(StalIxParser {}, fixture => "error_bad_json");
 }
