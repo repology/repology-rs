@@ -24,8 +24,16 @@ pub fn create_parser_options_yaml(
             Ok(Box::new(repodata::RepodataParser::new(options)))
         }
         "DebianSourcesParser" => {
-            let options: debian::DebianSourcesParserOptions = serde_saphyr::from_str(options_yaml)?;
+            let options: debian::DebianParserOptions = serde_saphyr::from_str(options_yaml)?;
             Ok(Box::new(debian::DebianSourcesParser::new(options)?))
+        }
+        "WakeMeOpsPackagesParser" => {
+            let options: debian::DebianParserOptions = serde_saphyr::from_str(options_yaml)?;
+            Ok(Box::new(debian::WakeMeOpsPackagesParser::new(options)?))
+        }
+        "OpenWrtPackagesParser" => {
+            let options: debian::DebianParserOptions = serde_saphyr::from_str(options_yaml)?;
+            Ok(Box::new(debian::OpenWrtPackagesParser::new(options)?))
         }
         _ => Err(anyhow::anyhow!("invalid parser name {}", name)),
     }

@@ -1,0 +1,58 @@
+---
+source: repology-updater/src/parsing/parsers/debian.rs
+expression: res.unwrap()
+---
+[
+    Package {
+        binname: "adb",
+        visiblename: "adb",
+        projectname_seed: "adb",
+        rawversion: "5.0.2~6fe92d1a-r3",
+        arch: "x86_64",
+        maintainers: [
+            "hyniu@o2.pl",
+        ],
+        category: "utils",
+        extrafields: {
+            "path": OneValue(
+                "package/utils/adb",
+            ),
+        },
+        cpe_vendor: "google",
+        cpe_product: "android_debug_bridge",
+        links: [
+            Link {
+                type: UpstreamHomepage,
+                url: "http://tools.android.com/",
+                fragment: None,
+            },
+        ],
+        version: "5.0.2~6fe92d1a",
+        flags: Incorrect,
+    },
+    Package {
+        binname: "pipx",
+        visiblename: "pipx",
+        projectname_seed: "pipx",
+        rawversion: "1.3.3-r1",
+        arch: "x86_64",
+        maintainers: [
+            "jeffery.to@gmail.com",
+        ],
+        category: "lang",
+        extrafields: {
+            "path": OneValue(
+                "lang/python/pipx",
+            ),
+        },
+        links: [
+            Link {
+                type: UpstreamHomepage,
+                url: "https://pipx.pypa.io/",
+                fragment: None,
+            },
+        ],
+        version: "1.3.3",
+        flags: Untrusted,
+    },
+]

@@ -1,0 +1,41 @@
+Package: adb
+Version: 5.0.2~6fe92d1a-r3
+Depends: libc, zlib, libopenssl3, libpthread
+Source: feeds/base/package/utils/adb
+SourceName: adb
+Section: utils
+SourceDateEpoch: 1730156874
+URL: http://tools.android.com/
+CPE-ID: cpe:/a:google:android_debug_bridge
+Maintainer: Henryk Heisig <hyniu@o2.pl>
+Architecture: x86_64
+Installed-Size: 153600
+Filename: adb_5.0.2~6fe92d1a-r3_x86_64.ipk
+Size: 62346
+SHA256sum: 7d7ba8c0a48cd7b2ae8e8a6ccb7e7267c6cd27e192228788b105335da8e004f1
+Description:  Android Debug Bridge (adb) is a versatile command line tool that lets you communicate with an emulator instance or connected Android-powered device.
+
+Package: pipx
+Version: 1.3.3-r1
+Depends: libc, python3-light, python3-logging, python3-urllib, python3-venv, python3-argcomplete, python3-packaging, python3-platformdirs, python3-userpath
+Source: feeds/packages/lang/python/pipx
+SourceName: pipx
+License: MIT
+LicenseFiles: LICENSE
+Section: lang
+SourceDateEpoch: 1761894239
+URL: https://pipx.pypa.io/
+Maintainer: Jeffery To <jeffery.to@gmail.com>
+Architecture: x86_64
+Installed-Size: 307200
+Filename: pipx_1.3.3-r1_x86_64.ipk
+Size: 111856
+SHA256sum: fc1c1dc9cc00553ed43e2d41869922fe19325e91c181b7b233dc77cb9ec27bcd
+Description:  pipx is a tool to help you install and run end-user applications written
+ in Python. It's roughly similar to macOS's brew, JavaScript's npx, and
+ Linux's apt.
+ 
+ It's closely related to pip. In fact, it uses pip, but is focused on
+ installing and managing Python packages that can be run from the command
+ line directly as applications.
+
