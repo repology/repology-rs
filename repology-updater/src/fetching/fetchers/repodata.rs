@@ -19,7 +19,7 @@ use crate::fetching::utils::io::save_http_stream_to_file;
 use crate::fetching::utils::metadata::FetchMetadata;
 use crate::utils::transact_dir;
 
-#[allow(unused)]
+#[allow(unused, reason = "not all data fields must be used")]
 mod data {
     use anyhow::bail;
     use serde::Deserialize;

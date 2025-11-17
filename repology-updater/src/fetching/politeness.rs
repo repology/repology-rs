@@ -18,7 +18,10 @@ pub struct FetchPoliteness {
 }
 
 impl FetchPoliteness {
-    #[cfg_attr(not(test), expect(unused))] // will be configurable
+    #[cfg_attr(
+        not(test),
+        expect(unused, reason = "will be configurable when we have config")
+    )]
     pub fn new(delay: Duration) -> Self {
         Self {
             delay,

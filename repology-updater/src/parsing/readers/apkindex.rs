@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2025 Dmitry Marakasov <amdmi3@amdmi3.ru>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#![allow(dead_code)]
+#![allow(dead_code, reason = "will be used in parser which is not there yet")]
 
 use std::collections::HashMap;
 use std::io::{self, BufRead, Lines};

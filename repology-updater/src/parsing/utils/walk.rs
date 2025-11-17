@@ -28,7 +28,10 @@ impl<'a> WalkFileTree<'a> {
         }
     }
 
-    #[cfg_attr(not(test), expect(unused))] // will be used in parsers
+    #[cfg_attr(
+        not(test),
+        expect(unused, reason = "will be used in parsers which are not there yet")
+    )]
     pub fn walk_by_suffix(path: &'a Path, suffix: &'a str) -> Self {
         Self {
             path,

@@ -18,7 +18,7 @@ pub struct VersionStripper {
 }
 
 impl VersionStripper {
-    #[allow(clippy::new_without_default)]
+    #[allow(clippy::new_without_default, reason = "we want const here")]
     pub const fn new() -> Self {
         Self {
             strips: [const { None }; MAX_STRIPS],
@@ -26,14 +26,20 @@ impl VersionStripper {
         }
     }
 
-    #[cfg_attr(not(test), expect(unused))] // will be used in parsers
+    #[cfg_attr(
+        not(test),
+        expect(unused, reason = "will be used in parsers which are not there yet")
+    )]
     pub const fn with_strip_left(mut self, separator: &'static str) -> Self {
         self.strips[self.len] = Some((VersionStripKind::Left, separator));
         self.len += 1;
         self
     }
 
-    #[cfg_attr(not(test), expect(unused))] // will be used in parsers
+    #[cfg_attr(
+        not(test),
+        expect(unused, reason = "will be used in parsers which are not there yet")
+    )]
     pub const fn with_strip_left_greedy(mut self, separator: &'static str) -> Self {
         self.strips[self.len] = Some((VersionStripKind::LeftGreedy, separator));
         self.len += 1;
@@ -46,7 +52,10 @@ impl VersionStripper {
         self
     }
 
-    #[cfg_attr(not(test), expect(unused))] // will be used in parsers
+    #[cfg_attr(
+        not(test),
+        expect(unused, reason = "will be used in parsers which are not there yet")
+    )]
     pub const fn with_strip_right_greedy(mut self, separator: &'static str) -> Self {
         self.strips[self.len] = Some((VersionStripKind::RightGreedy, separator));
         self.len += 1;

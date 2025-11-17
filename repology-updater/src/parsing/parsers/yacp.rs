@@ -10,7 +10,7 @@ use repology_common::LinkType;
 use crate::parsing::package_maker::{NameType, PackageMaker};
 use crate::parsing::parser::{PackageParser, PackageProcessor};
 
-#[allow(unused)]
+#[allow(unused, reason = "not all data fields must be used")]
 mod data {
     use serde::Deserialize;
 

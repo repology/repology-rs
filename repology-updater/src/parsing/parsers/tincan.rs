@@ -12,7 +12,7 @@ use crate::parsing::parser::{PackageParser, PackageProcessor};
 use crate::parsing::utils::maintainers::extract_maintainers;
 use crate::parsing::utils::walk::{WalkEntry, WalkFileTree};
 
-#[allow(unused)]
+#[allow(unused, reason = "not all data fields must be used")]
 mod data {
     use std::collections::HashMap;
 

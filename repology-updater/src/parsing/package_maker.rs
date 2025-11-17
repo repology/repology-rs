@@ -194,7 +194,10 @@ impl PackageMaker {
         self
     }
 
-    #[cfg_attr(not(test), expect(unused))] // will be used in parsers
+    #[cfg_attr(
+        not(test),
+        expect(unused, reason = "will be used in parsers which are not there yet")
+    )]
     pub fn add_licenses(
         &mut self,
         licenses: impl IntoIterator<Item = impl Into<String>>,
@@ -234,7 +237,10 @@ impl PackageMaker {
         self
     }
 
-    #[cfg_attr(not(test), expect(unused))] // will be used in parsers
+    #[cfg_attr(
+        not(test),
+        expect(unused, reason = "will be used in parsers which are not there yet")
+    )]
     pub fn set_extra_field_one(&mut self, name: &str, value: impl Into<String>) {
         self.extrafields
             .insert(name.to_string(), ExtraField::OneValue(value.into()));
@@ -263,7 +269,10 @@ impl PackageMaker {
         self
     }
 
-    #[cfg_attr(not(test), expect(unused))] // will be used in parsers
+    #[cfg_attr(
+        not(test),
+        expect(unused, reason = "will be used in parsers which are not there yet")
+    )]
     pub fn clear_flags(&mut self, flags: PackageFlags) -> &mut Self {
         self.flags &= !flags;
         self
