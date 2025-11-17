@@ -73,10 +73,10 @@ where
                     if let Some(line) = line.strip_prefix(' ') {
                         if let Some(key) = &self.current_key {
                             let multiline = self.current_data.get_mut(key).expect("key must exist for it is added to the map along with storing it in current_key");
-                            if !multiline.is_empty() && !multiline.ends_with('\n') {
+                            if !multiline.is_empty() {
                                 multiline.push('\n');
                             }
-                            multiline.push_str(line);
+                            multiline.push_str(line.trim_start());
                         } else {
                             return Some(Err(Error {
                                 kind: ErrorKind::MultilineWithoutKey,
@@ -209,6 +209,16 @@ mod tests {
             vec![
                 hash_map! {"Go-Import-Path" => "gorgonia.org/tensor,\ngithub.com/gorgonia/tensor,"}
             ]
+        );
+    }
+
+    #[test]
+    fn test_multiline_whitespace_normalization() {
+        assert_eq!(
+            DebianReader::new(BufReader::new(b"foo:  a\n \n  b" as &[u8]))
+                .try_collect::<Vec<_>>()
+                .unwrap(),
+            vec![hash_map! {"foo" => "a\n\nb"}]
         );
     }
 
