@@ -38,3 +38,19 @@ pub fn create_parser_options_yaml(
         _ => Err(anyhow::anyhow!("invalid parser name {}", name)),
     }
 }
+
+#[cfg(test)]
+#[coverage(off)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_create() {
+        assert!(create_parser_options_yaml("DebianSourcesParser", "").is_ok());
+    }
+
+    #[test]
+    fn test_create_invalid() {
+        assert!(create_parser_options_yaml("NonexistintParser", "").is_err());
+    }
+}

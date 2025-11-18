@@ -22,3 +22,31 @@ pub fn create_fetcher_options_yaml(
         _ => Err(anyhow::anyhow!("invalid fetcher name {}", name)),
     }
 }
+
+#[cfg(test)]
+#[coverage(off)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_create() {
+        assert!(
+            create_fetcher_options_yaml(
+                "FileFetcher",
+                "{url: https://example.com/somedata, compression: gz}"
+            )
+            .is_ok()
+        );
+    }
+
+    #[test]
+    fn test_create_invalid() {
+        assert!(
+            create_fetcher_options_yaml(
+                "NonexistentFetcher",
+                "{url: https://example.com/somedata, compression: gz}"
+            )
+            .is_err()
+        );
+    }
+}
