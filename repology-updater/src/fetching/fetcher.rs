@@ -21,8 +21,9 @@ pub struct FetchStatus {
     )]
     pub(super) acceptor: Box<
         dyn FnOnce() -> std::pin::Pin<
-            Box<dyn std::future::Future<Output = anyhow::Result<()>> + Send>,
-        >,
+                Box<dyn std::future::Future<Output = anyhow::Result<()>> + Send + Sync>,
+            > + Send
+            + Sync,
     >,
 }
 
