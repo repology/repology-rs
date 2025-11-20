@@ -29,10 +29,10 @@ pub fn create_parser_options_json(
     options: serde_json::Value,
 ) -> anyhow::Result<Box<dyn PackageParser>> {
     match name {
-        "FreeBsdParser" => Ok(Box::new(freebsd::FreeBsdParser {})),
-        "StalIxParser" => Ok(Box::new(stalix::StalIxParser {})),
+        "FreeBsdParser" | "FreeBSDIndexParser" => Ok(Box::new(freebsd::FreeBsdParser {})),
+        "StalIxParser" | "StalixJsonParser" => Ok(Box::new(stalix::StalIxParser {})),
         "TinCanParser" => Ok(Box::new(tincan::TinCanParser {})),
-        "YacpParser" => Ok(Box::new(yacp::YacpParser {})),
+        "YacpParser" | "YACPJsonParser" => Ok(Box::new(yacp::YacpParser {})),
         "RepodataParser" => {
             let options: repodata::RepodataParserOptions = serde_json::from_value(options)?;
             Ok(Box::new(repodata::RepodataParser::new(options)))
