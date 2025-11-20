@@ -46,7 +46,8 @@ mod data {
         #[serde(rename = "open-checksum")]
         pub open_checksum: Checksum,
         pub location: Location,
-        pub timestamp: u64,
+        #[cfg(feature = "strict-parsers")]
+        pub timestamp: u64, // XXX: float in centos 6
         pub size: u64,
         #[serde(rename = "open-size")]
         pub open_size: u64,
