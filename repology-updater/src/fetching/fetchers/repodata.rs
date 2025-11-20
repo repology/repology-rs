@@ -9,6 +9,7 @@ use std::borrow::Cow;
 use std::path::Path;
 use std::time::Duration;
 
+use anyhow::anyhow;
 use serde::Deserialize;
 use tracing::{error, info};
 
@@ -44,18 +45,20 @@ mod data {
         pub r#type: String,
         pub checksum: Checksum,
         #[serde(rename = "open-checksum")]
-        pub open_checksum: Checksum,
+        pub open_checksum: Option<Checksum>,
         pub location: Location,
         #[cfg(feature = "strict-parsers")]
         pub timestamp: u64, // XXX: float in centos 6
         pub size: u64,
         #[serde(rename = "open-size")]
-        pub open_size: u64,
+        pub open_size: Option<u64>,
     }
 
     impl Data {
-        pub fn checksum(&self) -> &str {
-            &self.open_checksum.value
+        pub fn checksum(&self) -> Option<&str> {
+            self.open_checksum
+                .as_ref()
+                .map(|checksum| checksum.value.as_str())
         }
     }
 
@@ -149,6 +152,13 @@ impl Fetcher for RepodataFetcher {
             .await?
             .into_data_by_type(&self.options.data_type)?;
 
+        let repomd_data_checksum = repomd_data.checksum().ok_or_else(|| {
+            anyhow!(
+                "<open-checksum> is missing in repomd.xml entry with type {}",
+                self.options.data_type
+            )
+        })?;
+
         if let Some(current_state) = current_state {
             let current_metadata_path = current_state.path.join(METADATA_FILE_NAME);
             let metadata_checksum = FetchMetadata::read(&current_metadata_path)
@@ -161,7 +171,7 @@ impl Fetcher for RepodataFetcher {
             info!(checksum = metadata_checksum, "got checksum");
 
             if metadata_checksum
-                .is_some_and(|metadata_checksum| metadata_checksum == repomd_data.checksum())
+                .is_some_and(|metadata_checksum| metadata_checksum == repomd_data_checksum)
             {
                 info!("checksum has not changed, repository was not modified");
                 return Ok(FetchStatus {
@@ -178,7 +188,7 @@ impl Fetcher for RepodataFetcher {
         }
 
         let new_metadata = FetchMetadata {
-            checksum: Some(repomd_data.checksum().into()),
+            checksum: Some(repomd_data_checksum.into()),
             ..Default::default()
         };
 
