@@ -10,13 +10,27 @@ pub fn create_fetcher_options_yaml(
     name: &str,
     options_yaml: &str,
 ) -> anyhow::Result<Box<dyn Fetcher>> {
+    create_fetcher_options_json(
+        name,
+        if options_yaml.is_empty() {
+            serde_json::Value::Object(Default::default())
+        } else {
+            serde_saphyr::from_str::<serde_json::Value>(options_yaml)?
+        },
+    )
+}
+
+pub fn create_fetcher_options_json(
+    name: &str,
+    options: serde_json::Value,
+) -> anyhow::Result<Box<dyn Fetcher>> {
     match name {
         "FileFetcher" => {
-            let options: file::FileFetcherOptions = serde_saphyr::from_str(options_yaml)?;
+            let options: file::FileFetcherOptions = serde_json::from_value(options)?;
             Ok(Box::new(file::FileFetcher::new(options)))
         }
         "RepodataFetcher" => {
-            let options: repodata::RepodataFetcherOptions = serde_saphyr::from_str(options_yaml)?;
+            let options: repodata::RepodataFetcherOptions = serde_json::from_value(options)?;
             Ok(Box::new(repodata::RepodataFetcher::new(options)))
         }
         _ => Err(anyhow::anyhow!("invalid fetcher name {}", name)),
