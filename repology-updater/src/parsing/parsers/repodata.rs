@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::fs::File;
 use std::path::Path;
 
-use anyhow::bail;
+use anyhow::{anyhow, bail};
 use serde::Deserialize;
 use tracing::{error, info, warn};
 
@@ -55,7 +55,7 @@ mod data {
         #[serde(rename = "rpm:group")]
         pub group: String,
         #[serde(rename = "rpm:sourcerpm")]
-        pub sourcerpm: String,
+        pub sourcerpm: Option<String>,
         //#[serde(rename = "rpm:header-range")]
         //header-range
         #[serde(rename = "rpm:provides", default)]
@@ -225,7 +225,13 @@ impl RepodataParser {
         } else {
             pkg.set_names(pkgdata.name, NameType::BinName | NameType::DisplayName);
             pkg.set_names(
-                Nevra::parse(&pkgdata.format.sourcerpm)?.name,
+                Nevra::parse(
+                    &pkgdata
+                        .format
+                        .sourcerpm
+                        .ok_or_else(|| anyhow!("missing requered field <rpm:sourcerpm>"))?,
+                )?
+                .name,
                 NameType::SrcName | NameType::TrackName | NameType::ProjectNameSeed,
             );
         }
