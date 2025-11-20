@@ -215,4 +215,14 @@ impl Fetcher for RepodataFetcher {
             }),
         })
     }
+
+    async fn current_state(&self, path: &Path) -> anyhow::Result<Option<FetchStatus>> {
+        Ok(transact_dir::TransactionalDir::new(path)
+            .current_state()
+            .map(|handle| FetchStatus {
+                was_modified: false,
+                state_path: handle.path.join(STATE_FILE_NAME),
+                acceptor: Box::new(|| Box::pin(async { Ok(()) })),
+            }))
+    }
 }

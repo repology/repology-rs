@@ -36,4 +36,5 @@ impl FetchStatus {
 #[async_trait::async_trait]
 pub trait Fetcher: Send + Sync {
     async fn fetch(&self, path: &Path, http: &Http) -> anyhow::Result<FetchStatus>;
+    async fn current_state(&self, path: &Path) -> anyhow::Result<Option<FetchStatus>>;
 }
