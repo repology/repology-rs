@@ -5,8 +5,8 @@ use std::fmt::Debug;
 use std::path::Path;
 
 use anyhow::{Context, anyhow};
-use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
+use time::Date;
 use walkdir::WalkDir;
 
 use crate::fetching::fetcher::Fetcher;
@@ -104,7 +104,7 @@ pub struct Repository {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pessimized: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub valid_till: Option<NaiveDate>,
+    pub valid_till: Option<Date>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub default_maintainer: Option<String>,
     pub sources: Vec<Source>,

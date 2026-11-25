@@ -23,7 +23,6 @@ async-compression = { version = "0.4.52", features = ["gzip", "bzip2", "xz", "zs
 async-rayon = "0.1.0"
 async-trait = "0.1.92"
 bitflags = "2.13.2"
-chrono = { version = "0.4.45", default-features = false, features = ["std", "now", "serde"] }
 clap = { version = "4.6.7", features = ["derive"] }
 faine = { version = "0.2.1", default-features = false }
 futures-util = { version = "0.3.34", default-features = false }
@@ -40,11 +39,12 @@ serde_json = "1.0.154"
 strum = { version = "0.28.0", features = ["derive"] }
 tera = { version = "1.20.1", default-features = false }
 thiserror = "2.0.21"
+time = { version = "0.3.55", features = ["local-offset", "macros", "serde", "serde-human-readable"] }
 tokio = { version = "1.54.1", features = ["macros", "process", "rt-multi-thread"] }
 tokio-util = { version = "0.7.20", features = ["io"] }
 toml = { version = "1.2.1", default-features = false, features = ["std", "serde", "parse"] }
 tracing = "0.1.44"
-tracing-subscriber = { version = "0.3.23", features = ["chrono", "env-filter"] }
+tracing-subscriber = { version = "0.3.23", features = ["env-filter", "time"] }
 url = { version = "2.5.8", features = ["serde"] }
 walkdir = "2.5.0"
 
