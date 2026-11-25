@@ -4,9 +4,10 @@
 use std::fmt;
 
 use bitflags::bitflags;
+use serde::{Deserialize, Serialize};
 
 bitflags! {
-    #[derive(Default, PartialEq, Clone, Copy, Eq)] // XXX: Serialize
+    #[derive(Default, PartialEq, Clone, Copy, Eq)]
     pub struct PackageFlags: u64 {
         const Remove     = 1 << 0;
         const Devel      = 1 << 1;
@@ -44,6 +45,69 @@ impl fmt::Debug for PackageFlags {
     }
 }
 
+impl Serialize for PackageFlags {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        serializer.serialize_u64(self.bits())
+    }
+}
+
+impl<'de> Deserialize<'de> for PackageFlags {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        struct Visitor;
+
+        impl serde::de::Visitor<'_> for Visitor {
+            type Value = u64;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
+                formatter.write_str("unsigned integer")
+            }
+
+            fn visit_u8<E>(self, value: u8) -> Result<Self::Value, E>
+            where
+                E: serde::de::Error,
+            {
+                Ok(value.into())
+            }
+
+            fn visit_u16<E>(self, value: u16) -> Result<Self::Value, E>
+            where
+                E: serde::de::Error,
+            {
+                Ok(value.into())
+            }
+
+            fn visit_u32<E>(self, value: u32) -> Result<Self::Value, E>
+            where
+                E: serde::de::Error,
+            {
+                Ok(value.into())
+            }
+
+            fn visit_u64<E>(self, value: u64) -> Result<Self::Value, E>
+            where
+                E: serde::de::Error,
+            {
+                Ok(value)
+            }
+        }
+
+        let bits = deserializer.deserialize_u64(Visitor)?;
+        Self::from_bits(bits).ok_or_else(|| {
+            serde::de::Error::custom(format!(
+                "invalid PackageFlags bits {:b} in {:b}",
+                bits & !Self::all().bits(),
+                bits
+            ))
+        })
+    }
+}
+
 #[cfg(test)]
 #[coverage(off)]
 mod tests {
@@ -64,6 +128,41 @@ mod tests {
         assert_eq!(
             format!("{:?}", PackageFlags::Remove | PackageFlags::Devel),
             "Remove | Devel".to_string()
+        );
+    }
+
+    #[test]
+    fn test_serde() {
+        for sample in [
+            PackageFlags::empty(),
+            PackageFlags::Remove | PackageFlags::Devel,
+            PackageFlags::all(),
+        ] {
+            let json = serde_json::to_string(&sample).unwrap();
+            let parsed: PackageFlags = serde_json::from_str(&json).unwrap();
+            assert_eq!(sample, parsed);
+        }
+    }
+
+    #[test]
+    fn test_serde_error() {
+        assert_eq!(
+            serde_json::from_str::<PackageFlags>("2147483648")
+                .unwrap_err()
+                .to_string(),
+            "invalid PackageFlags bits 10000000000000000000000000000000 in 10000000000000000000000000000000"
+        );
+        assert!(
+            serde_json::from_str::<PackageFlags>("-1")
+                .unwrap_err()
+                .to_string()
+                .contains("invalid type")
+        );
+        assert!(
+            serde_json::from_str::<PackageFlags>("\"foo\"")
+                .unwrap_err()
+                .to_string()
+                .contains("invalid type")
         );
     }
 }
