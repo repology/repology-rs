@@ -51,7 +51,7 @@ where
     fn next(&mut self) -> Option<Self::Item> {
         loop {
             match self.lines.next() {
-                Some((line_number, Ok(line))) if line.is_empty() => {
+                Some((_line_number, Ok(line))) if line.is_empty() => {
                     // end of entry
                     if !self.current_data.is_empty() {
                         return Some(Ok(std::mem::take(&mut self.current_data)));

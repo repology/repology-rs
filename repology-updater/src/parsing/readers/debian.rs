@@ -53,7 +53,7 @@ where
     fn next(&mut self) -> Option<Self::Item> {
         loop {
             match self.lines.next() {
-                Some((line_number, Ok(line))) if line.is_empty() => {
+                Some((_line_number, Ok(line))) if line.is_empty() => {
                     // end of entry
                     self.current_key.take();
                     if !self.current_data.is_empty() {

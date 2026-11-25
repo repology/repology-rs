@@ -59,7 +59,7 @@ impl<'de> Deserialize<'de> for BrandColor {
     {
         struct BrandColorVisitor;
 
-        impl<'de> Visitor<'de> for BrandColorVisitor {
+        impl Visitor<'_> for BrandColorVisitor {
             type Value = BrandColor;
 
             fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
@@ -103,7 +103,7 @@ impl<'de> Deserialize<'de> for HumanReadableDuration {
     {
         struct DurationVisitor;
 
-        impl<'de> Visitor<'de> for DurationVisitor {
+        impl Visitor<'_> for DurationVisitor {
             type Value = HumanReadableDuration;
 
             fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {

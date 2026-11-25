@@ -174,7 +174,7 @@ async fn raw_command_async(command: &RawCommands, args: &CliArgs) {
 
             let mut fetch_joinset = tokio::task::JoinSet::new();
 
-            for repository in repositories_config.iter_by_name(&repository) {
+            for repository in repositories_config.iter_by_name(repository) {
                 let fetch_mode = *fetch_mode;
                 let parse_mode = *parse_mode;
                 let repositories_config = Arc::clone(&repositories_config);
@@ -197,11 +197,11 @@ async fn raw_command_async(command: &RawCommands, args: &CliArgs) {
                     // individual repository fetch period to almost overall update operation
                     // period. This can be fixed by feting each source concurrently.
                     for source_config in &repository_config.sources {
-                        let fetch_path = storage.fetched_path(&repository_config, &source_config);
+                        let fetch_path = storage.fetched_path(repository_config, source_config);
                         // Creating parent directory here, for fetcher to be aware when it's
                         // first time fetch; XXX: instead, transactfs should use its own
                         // subdirs
-                        std::fs::create_dir_all(&fetch_path.parent().unwrap()).unwrap();
+                        std::fs::create_dir_all(fetch_path.parent().unwrap()).unwrap();
                         let fetcher = source_config
                             .spawn_fetcher()
                             .expect("should be able to spawn fetcher");
@@ -264,8 +264,8 @@ async fn raw_command_async(command: &RawCommands, args: &CliArgs) {
 
                     let has_modified_sources = fetch_statuses.iter().any(|status| status.was_modified);
 
-                    let parsed_path = storage.parsed_path(&repository_config);
-                    std::fs::create_dir_all(&parsed_path.parent().unwrap()).unwrap();
+                    let parsed_path = storage.parsed_path(repository_config);
+                    std::fs::create_dir_all(parsed_path.parent().unwrap()).unwrap();
                     let parsed_dir = TransactionalDir::new(parsed_path);
 
                     let mut do_unsafe_fetched_commit = false;
@@ -302,7 +302,7 @@ async fn raw_command_async(command: &RawCommands, args: &CliArgs) {
                             repository_config.sources.iter().zip(fetch_statuses.iter())
                         {
                             let fetched_path = fetch_status.state_path.clone();
-                            let parsed_path = parsed_tx.path.join(&normalize_path_component(&source_config.name));
+                            let parsed_path = parsed_tx.path.join(normalize_path_component(&source_config.name));
                             let repository_name = repository_name.clone(); // XXX: may used scopes here
                             // Creating parent directory here, for fetcher to be aware when it's
                             // first time fetch; XXX: instead, transactfs should use its own

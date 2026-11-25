@@ -72,12 +72,12 @@ impl Source {
             .remove("class")
             .ok_or_else(|| anyhow!("parser spec should contain class name"))?;
 
-        Ok(create_parser_options_json(
+        create_parser_options_json(
             class
                 .as_str()
                 .ok_or_else(|| anyhow!("parser class name should be a string"))?,
             spec,
-        )?)
+        )
     }
 }
 
@@ -198,8 +198,7 @@ impl RepositoriesConfig {
     pub fn get_by_name<'a>(&'a self, name: &str) -> Option<&'a Repository> {
         self.repositories
             .iter()
-            .filter(move |repository| repository.name == name)
-            .next()
+            .find(move |repository| repository.name == name)
     }
 
     pub fn iter_by_name<'a>(&'a self, name: &'a str) -> impl Iterator<Item = &'a Repository> {

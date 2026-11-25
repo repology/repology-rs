@@ -30,15 +30,15 @@ impl Storage {
 
     pub fn fetched_path(&self, repository: &Repository, source: &Source) -> PathBuf {
         self.root_path
-            .join(&normalize_path_component(&repository.name))
+            .join(normalize_path_component(&repository.name))
             .join("fetched")
-            .join(&normalize_path_component(&source.name))
+            .join(normalize_path_component(&source.name))
             .join("state")
     }
 
     pub fn parsed_path(&self, repository: &Repository) -> PathBuf {
         self.root_path
-            .join(&normalize_path_component(&repository.name))
+            .join(normalize_path_component(&repository.name))
             .join("parsed")
     }
 }

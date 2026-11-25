@@ -3,13 +3,13 @@
 
 #![feature(const_trait_impl)]
 #![cfg_attr(test, feature(coverage_attribute))]
-#![feature(cow_is_borrowed)]
+#![cfg_attr(test, feature(cow_is_borrowed))]
 #![feature(default_field_values)]
 #![feature(file_buffered)]
 #![feature(iter_collect_into)]
 #![feature(iter_intersperse)]
-#![feature(iterator_try_collect)]
-#![feature(test)]
+#![cfg_attr(test, feature(iterator_try_collect))]
+#![cfg_attr(test, feature(test))]
 #![feature(trait_alias)]
 
 mod config;
