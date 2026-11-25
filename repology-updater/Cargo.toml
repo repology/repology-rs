@@ -8,7 +8,14 @@ rust-version.workspace = true
 workspace = true
 
 [features]
+# Makes parsers fail on unknown fields. May break parsing if enabled,
+# but is useful to update format definitions (see `data` modules in parsers).
 strict-parsers = []
+# Bug-to-bug compatibility with legacy python code. Useful for acceptance
+# comparison # with python updater, afterwards may just be disabled and dropped,
+# unlocking all related improvements.
+legacy-compatibility = []
+default = ["legacy-compatibility"]
 
 [dependencies]
 anyhow = "1.0.104"
@@ -16,9 +23,11 @@ async-compression = { version = "0.4.43", features = ["gzip", "bzip2", "xz", "zs
 async-rayon = "0.1.0"
 async-trait = "0.1.92"
 bitflags = "2.13.1"
+chrono = { version = "0.4.42", default-features = false, features = ["std", "now", "serde"] }
 clap = { version = "4.6.4", features = ["derive"] }
 faine = { version = "0.2.1", default-features = false }
 futures-util = { version = "0.3.33", default-features = false }
+libversion = "0.3.3"
 pyo3 = { version = "0.29.0", features = ["auto-initialize"] }
 rayon = "1.12.0"
 regex = "1.13.1"
@@ -40,6 +49,7 @@ url = { version = "2.5.8", features = ["serde"] }
 walkdir = "2.5.0"
 
 [dev-dependencies]
+indoc = "2.0.7"
 insta = "1.48.0"
 mockito = "1.7.2"
 paste = "1.0.15"

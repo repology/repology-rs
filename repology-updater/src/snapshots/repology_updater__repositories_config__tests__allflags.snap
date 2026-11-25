@@ -22,17 +22,21 @@ RepositoriesConfig {
                 "foo_ruleset",
             ],
             color: Some(
-                "880000",
+                BrandColor(
+                    "880000",
+                ),
             ),
             minpackages: 1,
             update_period: Some(
-                "1w",
+                HumanReadableDuration(
+                    604800s,
+                ),
             ),
             pessimized: Some(
                 "false",
             ),
             valid_till: Some(
-                "2024-01-01",
+                2024-01-01,
             ),
             default_maintainer: Some(
                 "example@example.com",
@@ -82,11 +86,13 @@ RepositoriesConfig {
                     priority: None,
                 },
             ],
-            groups: [
-                "all",
-                "production",
-                "foo",
-            ],
+            groups: FlowSeq(
+                [
+                    "all",
+                    "production",
+                    "foo",
+                ],
+            ),
         },
     ],
 }

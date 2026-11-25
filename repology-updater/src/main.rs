@@ -8,6 +8,7 @@
 #![feature(file_buffered)]
 #![feature(iter_collect_into)]
 #![feature(iter_intersperse)]
+#![feature(iterator_try_collect)]
 #![feature(test)]
 #![feature(trait_alias)]
 
@@ -18,6 +19,7 @@ mod parsing;
 mod raw_commands;
 mod repositories_config;
 mod ruleset;
+mod storage;
 mod utils;
 
 use clap::Parser;

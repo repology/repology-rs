@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2024 Dmitry Marakasov <amdmi3@amdmi3.ru>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use serde_repr::Deserialize_repr;
+use serde_repr::{Deserialize_repr, Serialize_repr};
 
 /// Type of a web link which can be attached to a package.
 ///
@@ -23,7 +23,17 @@ use serde_repr::Deserialize_repr;
 /// and `https://github.com/pallets/flask` can be both `UpstreamHomepage` and `UpstreamRepository`),
 /// and these values are in fact used to differentiate *link sources* rather than links themselves.
 #[derive(
-    Debug, PartialEq, Eq, sqlx::Type, PartialOrd, Ord, Hash, Deserialize_repr, Copy, Clone,
+    Debug,
+    PartialEq,
+    Eq,
+    sqlx::Type,
+    PartialOrd,
+    Ord,
+    Hash,
+    Serialize_repr,
+    Deserialize_repr,
+    Copy,
+    Clone,
 )]
 #[repr(i32)]
 pub enum LinkType {

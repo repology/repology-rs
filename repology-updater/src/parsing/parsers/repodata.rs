@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::fs::File;
 use std::path::Path;
 
-use anyhow::bail;
+use anyhow::{anyhow, bail};
 use serde::Deserialize;
 use tracing::{error, info, warn};
 
@@ -17,7 +17,7 @@ use crate::parsing::utils::maintainers::extract_maintainers;
 use crate::parsing::utils::nevra::{Nevra, merge_evr};
 use crate::parsing::utils::rpm::normalize_rpm_version;
 
-#[allow(unused)]
+#[allow(unused, reason = "not all data fields must be used")]
 mod data {
     use std::collections::HashMap;
 
@@ -55,7 +55,7 @@ mod data {
         #[serde(rename = "rpm:group")]
         pub group: String,
         #[serde(rename = "rpm:sourcerpm")]
-        pub sourcerpm: String,
+        pub sourcerpm: Option<String>,
         //#[serde(rename = "rpm:header-range")]
         //header-range
         #[serde(rename = "rpm:provides", default)]
@@ -225,7 +225,13 @@ impl RepodataParser {
         } else {
             pkg.set_names(pkgdata.name, NameType::BinName | NameType::DisplayName);
             pkg.set_names(
-                Nevra::parse(&pkgdata.format.sourcerpm)?.name,
+                Nevra::parse(
+                    &pkgdata
+                        .format
+                        .sourcerpm
+                        .ok_or_else(|| anyhow!("missing requered field <rpm:sourcerpm>"))?,
+                )?
+                .name,
                 NameType::SrcName | NameType::TrackName | NameType::ProjectNameSeed,
             );
         }
@@ -285,7 +291,7 @@ impl RepodataParser {
 }
 
 impl PackageParser for RepodataParser {
-    #[tracing::instrument(name = "PackageParser", skip_all, fields(options = ?self.options))]
+    #[tracing::instrument(name = "RepodataParser", skip_all, fields(options = ?self.options))]
     fn parse(&self, path: &Path, process: &mut dyn PackageProcessor) -> anyhow::Result<()> {
         let metadata: data::Metadata = serde_xml_rs::from_reader(File::open_buffered(path)?)?;
 
@@ -306,45 +312,40 @@ impl PackageParser for RepodataParser {
 mod tests {
     use super::*;
 
-    parser_test!(
+    parser_test_ok!(
         RepodataParser::new(RepodataParserOptions {
             disttags: vec!["el".to_string()],
             ..Default::default()
         }),
-        repodata,
-        ok_centos
+        fixture => "ok_centos",
     );
-    parser_test!(
+    parser_test_ok!(
         RepodataParser::new(RepodataParserOptions {
             disttags: vec!["fc".to_string()],
             ..Default::default()
         }),
-        repodata,
-        ok_fedora
+        fixture => "ok_fedora",
     );
-    parser_test!(
+    parser_test_ok!(
         RepodataParser::new(RepodataParserOptions {
             disttags: vec!["fc".to_string()],
             ..Default::default()
         }),
-        repodata,
-        ok_rpmfusion
+        fixture => "ok_rpmfusion",
     );
-    parser_test!(
+    parser_test_ok!(
         RepodataParser::new(RepodataParserOptions {
             disttags: vec!["fcrawhide".to_string()],
             binnames_from_provides: false,
             ..Default::default()
         }),
-        repodata,
-        ok_terra
+        fixture => "ok_terra",
     );
-    parser_test!(
+    parser_test_ok!(
         RepodataParser::new(RepodataParserOptions {
             disttags: vec!["mamba".to_string()],
             ..Default::default()
         }),
-        repodata,
-        ok_openmamba
+        fixture => "ok_openmamba",
     );
 }

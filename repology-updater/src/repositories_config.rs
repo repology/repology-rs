@@ -4,44 +4,16 @@
 use std::fmt::Debug;
 use std::path::Path;
 
-use anyhow::Context;
+use anyhow::{Context, anyhow};
+use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 use walkdir::WalkDir;
 
-fn from_string_or_vec<'de, D>(deserializer: D) -> Result<Vec<String>, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    struct Visitor;
-
-    impl<'de> serde::de::Visitor<'de> for Visitor {
-        type Value = Vec<String>;
-
-        fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
-            formatter.write_str("a string or a sequence of strings")
-        }
-
-        fn visit_str<E>(self, value: &str) -> Result<Self::Value, E>
-        where
-            E: serde::de::Error,
-        {
-            Ok(vec![value.to_owned()])
-        }
-
-        fn visit_seq<A>(self, mut seq: A) -> Result<Self::Value, A::Error>
-        where
-            A: serde::de::SeqAccess<'de>,
-        {
-            let mut vec = Vec::new();
-            while let Some(value) = seq.next_element::<String>()? {
-                vec.push(value);
-            }
-            Ok(vec)
-        }
-    }
-
-    deserializer.deserialize_any(Visitor)
-}
+use crate::fetching::fetcher::Fetcher;
+use crate::fetching::fetchers::create_fetcher_options_json;
+use crate::parsing::parser::PackageParser;
+use crate::parsing::parsers::create_parser_options_json;
+use crate::utils::serde::{BrandColor, HumanReadableDuration,deserialize_one_or_many_strings};
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -55,6 +27,7 @@ pub struct RepositoryLink {
 pub struct PackageLink {
     pub r#type: String,
     pub url: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub priority: Option<u32>,
 }
 
@@ -64,28 +37,75 @@ pub struct Source {
     pub name: String,
     pub fetcher: serde_json::Value,
     pub parser: serde_json::Value,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub subrepo: Option<String>,
     #[serde(default)]
     pub packagelinks: Vec<PackageLink>,
+}
+
+impl Source {
+    pub fn spawn_fetcher(&self) -> anyhow::Result<Box<dyn Fetcher>> {
+        // XXX: we should instead spawn all fetchers while parsing the config
+        let mut spec = self.fetcher.clone();
+        let map = spec
+            .as_object_mut()
+            .ok_or_else(|| anyhow!("fetcher spec should be an object"))?;
+        let class = map
+            .remove("class")
+            .ok_or_else(|| anyhow!("fetcher spec should contain class name"))?;
+
+        Ok(create_fetcher_options_json(
+            class
+                .as_str()
+                .ok_or_else(|| anyhow!("fetcher class name should be a string"))?,
+            spec,
+        )?)
+    }
+
+    pub fn spawn_parser(&self) -> anyhow::Result<Box<dyn PackageParser>> {
+        // XXX: we should instead spawn all parsers while parsing the config
+        let mut spec = self.parser.clone();
+        let map = spec
+            .as_object_mut()
+            .ok_or_else(|| anyhow!("parser spec should be an object"))?;
+        let class = map
+            .remove("class")
+            .ok_or_else(|| anyhow!("parser spec should contain class name"))?;
+
+        Ok(create_parser_options_json(
+            class
+                .as_str()
+                .ok_or_else(|| anyhow!("parser class name should be a string"))?,
+            spec,
+        )?)
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Repository {
     pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub sortname: Option<String>,
     pub r#type: String,
     pub desc: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub statsgroup: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub singular: Option<String>,
     pub family: String,
-    #[serde(deserialize_with = "from_string_or_vec")]
+    #[serde(deserialize_with = "deserialize_one_or_many_strings")]
     pub ruleset: Vec<String>,
-    pub color: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub color: Option<BrandColor>,
     pub minpackages: u64,
-    pub update_period: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub update_period: Option<HumanReadableDuration>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub pessimized: Option<String>,
-    pub valid_till: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub valid_till: Option<NaiveDate>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub default_maintainer: Option<String>,
     pub sources: Vec<Source>,
     #[serde(default)]
@@ -96,7 +116,7 @@ pub struct Repository {
     pub repolinks: Vec<RepositoryLink>,
     #[serde(default)]
     pub packagelinks: Vec<PackageLink>,
-    pub groups: Vec<String>,
+    pub groups: serde_saphyr::FlowSeq<Vec<String>>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -173,6 +193,19 @@ impl RepositoriesConfig {
 
     pub fn to_yaml(&self) -> anyhow::Result<String> {
         Ok(serde_saphyr::to_string(&self.repositories)?)
+    }
+
+    pub fn get_by_name<'a>(&'a self, name: &str) -> Option<&'a Repository> {
+        self.repositories
+            .iter()
+            .filter(move |repository| repository.name == name)
+            .next()
+    }
+
+    pub fn iter_by_name<'a>(&'a self, name: &'a str) -> impl Iterator<Item = &'a Repository> {
+        self.repositories.iter().filter(move |repository| {
+            repository.name == name || repository.groups.0.iter().any(|alias| alias == name)
+        })
     }
 }
 

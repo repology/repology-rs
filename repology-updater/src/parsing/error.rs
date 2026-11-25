@@ -18,6 +18,8 @@ pub enum PackageParsingError {
 
     BinNameWithBinNames,
     BinNamesWithoutSrcName,
+
+    Custom(String),
 }
 
 impl std::error::Error for PackageParsingError {}

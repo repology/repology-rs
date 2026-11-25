@@ -194,7 +194,10 @@ impl PackageMaker {
         self
     }
 
-    #[cfg_attr(not(test), expect(unused))] // will be used in parsers
+    #[cfg_attr(
+        not(test),
+        expect(unused, reason = "will be used in parsers which are not there yet")
+    )]
     pub fn add_licenses(
         &mut self,
         licenses: impl IntoIterator<Item = impl Into<String>>,
@@ -234,7 +237,6 @@ impl PackageMaker {
         self
     }
 
-    #[cfg_attr(not(test), expect(unused))] // will be used in parsers
     pub fn set_extra_field_one(&mut self, name: &str, value: impl Into<String>) {
         self.extrafields
             .insert(name.to_string(), ExtraField::OneValue(value.into()));
@@ -263,9 +265,18 @@ impl PackageMaker {
         self
     }
 
-    #[cfg_attr(not(test), expect(unused))] // will be used in parsers
+    #[cfg_attr(
+        not(test),
+        expect(unused, reason = "will be used in parsers which are not there yet")
+    )]
     pub fn clear_flags(&mut self, flags: PackageFlags) -> &mut Self {
         self.flags &= !flags;
+        self
+    }
+
+    pub fn set_cpe(&mut self, vendor: impl Into<String>, product: impl Into<String>) -> &mut Self {
+        self.cpe_vendor = Some(vendor.into());
+        self.cpe_product = Some(product.into());
         self
     }
 
@@ -658,5 +669,14 @@ mod tests {
             finalize_test_package(pkg).flags,
             PackageFlags::Devel | PackageFlags::Untrusted
         );
+    }
+
+    #[test]
+    fn test_cpe() {
+        let mut pkg = PackageMaker::default();
+        pkg.set_cpe("foo", "bar");
+        let package = finalize_test_package(pkg);
+        assert_eq!(package.cpe_vendor, Some("foo".into()));
+        assert_eq!(package.cpe_product, Some("bar".into()));
     }
 }

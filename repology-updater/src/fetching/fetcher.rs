@@ -6,16 +6,17 @@ use std::path::{Path, PathBuf};
 use crate::fetching::http::Http;
 
 pub struct FetchStatus {
-    #[cfg_attr(not(test), expect(unused))] // will be used in update process
     pub was_modified: bool,
     pub state_path: PathBuf,
-    // XXX: shouldn't this work?
-    //pub(super) acceptor: Box<dyn AsyncFnOnce() -> anyhow::Result<()>>,
-    #[allow(clippy::type_complexity)]
+    #[allow(
+        clippy::type_complexity,
+        reason = "because Box<dyn AsyncFnOnce() -> anyhow::Result<()>> doesn't work yet"
+    )]
     pub(super) acceptor: Box<
         dyn FnOnce() -> std::pin::Pin<
-            Box<dyn std::future::Future<Output = anyhow::Result<()>> + Send>,
-        >,
+                Box<dyn std::future::Future<Output = anyhow::Result<()>> + Send + Sync>,
+            > + Send
+            + Sync,
     >,
 }
 
@@ -28,4 +29,5 @@ impl FetchStatus {
 #[async_trait::async_trait]
 pub trait Fetcher: Send + Sync {
     async fn fetch(&self, path: &Path, http: &Http) -> anyhow::Result<FetchStatus>;
+    async fn current_state(&self, path: &Path) -> anyhow::Result<Option<FetchStatus>>;
 }

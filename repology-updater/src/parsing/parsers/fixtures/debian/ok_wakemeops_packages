@@ -1,0 +1,17 @@
+Package: atlas
+Priority: optional
+Installed-Size: 38307
+Maintainer: ops2deb <ops2deb@upciti.com>
+Architecture: amd64
+Version: 0.38.0-1~ops2deb
+Filename: pool/dev/a/atlas/atlas_0.38.0-1~ops2deb_amd64.deb
+Size: 9169908
+MD5sum: 0eab216fa003b2bd123b35f9e350d6f8
+SHA1: a03143da3e172ee48787ba7aa8b5b17765de6771
+SHA256: 888991434659656e45f92c746d3b285809c4c77b983f2d6e6352230bac95c5a1
+SHA512: 78a4642ae3305a202ffab681cdea691eea576d2aa8a6f1df693530105bffaa33670bcb5e3cf1a05b6058aa03022de86b3b454ceee26c76424aa4308ea78caa07
+Description: manage your database schema as code
+ Atlas is a language-agnostic tool for managing and migrating database schemas
+ using modern DevOps principles.
+Homepage: https://atlasgo.io
+

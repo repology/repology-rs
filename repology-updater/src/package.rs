@@ -3,22 +3,24 @@
 
 use std::collections::HashMap;
 
+use serde::{Deserialize, Serialize};
+
 use repology_common::{LinkType, PackageFlags, PackageStatus};
 
-#[derive(Debug, PartialEq, Eq, Clone)]
+#[derive(Debug, PartialEq, Eq, Clone, Serialize, Deserialize)]
 pub struct Link {
     pub r#type: LinkType,
     pub url: String,
     pub fragment: Option<String>,
 }
 
-#[derive(Debug, PartialEq, Eq, Clone)]
+#[derive(Debug, PartialEq, Eq, Clone, Serialize, Deserialize)]
 pub enum ExtraField {
     OneValue(String),
     ManyValues(Vec<String>),
 }
 
-#[derive(PartialEq, Eq)]
+#[derive(PartialEq, Eq, Serialize, Deserialize)]
 pub struct ParsedPackage {
     pub subrepo: Option<String>,
 

@@ -12,7 +12,7 @@ use crate::parsing::package_maker::{NameType, PackageMaker};
 use crate::parsing::parser::{PackageParser, PackageProcessor};
 use crate::parsing::utils::maintainers::extract_maintainers;
 
-#[allow(unused)]
+#[allow(unused, reason = "not all data fields must be used")]
 mod data {
     use std::collections::HashMap;
 
@@ -96,7 +96,7 @@ impl PackageParser for StalIxParser {
 mod tests {
     use super::*;
 
-    parser_test!(StalIxParser {}, stalix, ok);
-    parser_test!(StalIxParser {}, stalix, error_bad_lang_module);
-    parser_test!(StalIxParser {}, stalix, error_bad_json);
+    parser_test_ok!(StalIxParser {}, fixture => "ok");
+    parser_test_err!(StalIxParser {}, fixture => "error_bad_lang_module");
+    parser_test_err!(StalIxParser {}, fixture => "error_bad_json");
 }

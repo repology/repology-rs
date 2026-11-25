@@ -1,0 +1,24 @@
+---
+source: repology-updater/src/parsing/parsers/debian.rs
+expression: res.unwrap()
+---
+[
+    Package {
+        binname: "atlas",
+        trackname: "atlas",
+        visiblename: "atlas",
+        projectname_seed: "atlas",
+        rawversion: "0.38.0-1~ops2deb",
+        maintainers: [
+            "ops2deb@upciti.com",
+        ],
+        links: [
+            Link {
+                type: UpstreamHomepage,
+                url: "https://atlasgo.io",
+                fragment: None,
+            },
+        ],
+        version: "0.38.0",
+    },
+]

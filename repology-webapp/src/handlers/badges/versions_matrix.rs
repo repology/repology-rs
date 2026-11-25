@@ -65,7 +65,7 @@ impl PackageWithVersion for Package {
 }
 impl PackageWithFlags for Package {
     fn flags(&self) -> PackageFlags {
-        PackageFlags::from_bits(self.flags as u32).expect("flags must be deserializable")
+        PackageFlags::from_bits(self.flags as u64).expect("flags must be deserializable")
     }
 }
 impl PackageWithStatus for Package {

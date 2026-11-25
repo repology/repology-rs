@@ -13,7 +13,7 @@ use crate::parsing::parser::{PackageParser, PackageProcessor};
 use crate::parsing::utils::maintainers::extract_maintainers;
 use crate::parsing::utils::version::VersionStripper;
 
-#[allow(unused)]
+#[allow(unused, reason = "not all data fields must be used")]
 mod data {
     use anyhow::bail;
 
@@ -125,11 +125,11 @@ impl PackageParser for FreeBsdParser {
 mod tests {
     use super::*;
 
-    parser_test!(FreeBsdParser {}, freebsd, ok);
-    parser_test!(FreeBsdParser {}, freebsd, error_missing_field);
-    parser_test!(FreeBsdParser {}, freebsd, error_extra_field);
-    parser_test!(FreeBsdParser {}, freebsd, error_missing_version);
-    parser_test!(FreeBsdParser {}, freebsd, error_missing_name);
-    parser_test!(FreeBsdParser {}, freebsd, error_bad_package_format);
-    parser_test!(FreeBsdParser {}, freebsd, error_bad_package_path);
+    parser_test_ok!(FreeBsdParser {}, fixture => "ok");
+    parser_test_err!(FreeBsdParser {}, fixture => "error_missing_field");
+    parser_test_err!(FreeBsdParser {}, fixture => "error_extra_field");
+    parser_test_err!(FreeBsdParser {}, fixture => "error_missing_version");
+    parser_test_err!(FreeBsdParser {}, fixture => "error_missing_name");
+    parser_test_err!(FreeBsdParser {}, fixture => "error_bad_package_format");
+    parser_test_err!(FreeBsdParser {}, fixture => "error_bad_package_path");
 }

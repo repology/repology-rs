@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use clap::{Parser, Subcommand};
+use clap::{Parser, Subcommand, ValueEnum};
 
 #[derive(Parser)]
 #[command(version, about, long_about = None)]
@@ -24,6 +24,24 @@ pub enum Commands {
         #[command(subcommand)]
         command: RawCommands,
     },
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Default, ValueEnum)]
+pub enum FetchMode {
+    #[default]
+    No,
+    Once,
+    Auto,
+    Force,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Default, ValueEnum)]
+pub enum ParseMode {
+    #[default]
+    No,
+    Once,
+    Auto,
+    Force,
 }
 
 #[derive(Subcommand)]
@@ -88,6 +106,32 @@ pub enum RawCommands {
         /// Print parsed packages to stdout
         #[arg(long)]
         print: bool,
+    },
+    /// Run complete update process
+    Update {
+        /// Path to repositories config
+        #[arg(long, value_name = "PATH")]
+        repositories_path: PathBuf,
+
+        /// Path to storage
+        #[arg(long, value_name = "PATH")]
+        storage_path: PathBuf,
+
+        /// Whether do fetch repositories
+        #[arg(long = "fetch", value_name = "MODE")]
+        fetch_mode: FetchMode,
+
+        /// Whether do parse repositories
+        #[arg(long = "parse", value_name = "MODE")]
+        parse_mode: ParseMode,
+
+        /// Parallel parse jobs
+        #[arg(long, value_name = "COUNT", default_value_t = 1)]
+        parse_jobs: usize,
+
+        /// Repository names/aliases to process
+        #[arg(long, value_name = "NAME or GROUP")]
+        repository: String,
     },
     /// Parse and dump ruleset
     DumpRuleset {

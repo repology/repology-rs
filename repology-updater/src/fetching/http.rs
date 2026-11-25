@@ -7,6 +7,8 @@ use serde::Deserialize;
 
 use crate::fetching::politeness::FetchPoliteness;
 
+// TODO: provide configurable semaphore to limit total number of concurrent
+// HTTP requests (preferrably, only large HTTP requests)
 pub struct Http {
     politeness: FetchPoliteness,
     user_agent: String,
@@ -73,7 +75,10 @@ impl<'a> RequestWrapper<'a> {
             .await?)
     }
 
-    #[expect(unused)] // will be used in fetchers; otherwise, convenient to have for future
+    #[expect(
+        unused,
+        reason = "will be used in fetchers; otherwise, convenient to have for future"
+    )]
     pub async fn fetch_json<T>(&self, url: &str) -> anyhow::Result<T>
     where
         T: for<'de> Deserialize<'de>,
