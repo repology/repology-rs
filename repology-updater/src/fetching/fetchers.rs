@@ -6,10 +6,23 @@ mod repodata;
 
 use crate::fetching::fetcher::Fetcher;
 
+#[derive(thiserror::Error, Debug)]
+pub enum CreateFetcherError {
+    #[error("unknown class name")]
+    UnknownClass,
+    #[error(transparent)]
+    BadYaml(#[from] serde_saphyr::Error),
+    #[error(transparent)]
+    BadConfig(#[from] serde_json::Error),
+    #[error(transparent)]
+    Other(#[from] anyhow::Error),
+    //Other(#[from] Box<dyn std::error::Error>),
+}
+
 pub fn create_fetcher_options_yaml(
     name: &str,
     options_yaml: &str,
-) -> anyhow::Result<Box<dyn Fetcher>> {
+) -> Result<Box<dyn Fetcher>, CreateFetcherError> {
     create_fetcher_options_json(
         name,
         if options_yaml.is_empty() {
@@ -23,7 +36,7 @@ pub fn create_fetcher_options_yaml(
 pub fn create_fetcher_options_json(
     name: &str,
     options: serde_json::Value,
-) -> anyhow::Result<Box<dyn Fetcher>> {
+) -> Result<Box<dyn Fetcher>, CreateFetcherError> {
     match name {
         "FileFetcher" => {
             let options: file::FileFetcherOptions = serde_json::from_value(options)?;
@@ -33,7 +46,7 @@ pub fn create_fetcher_options_json(
             let options: repodata::RepodataFetcherOptions = serde_json::from_value(options)?;
             Ok(Box::new(repodata::RepodataFetcher::new(options)))
         }
-        _ => Err(anyhow::anyhow!("invalid fetcher name {}", name)),
+        _ => Err(CreateFetcherError::UnknownClass),
     }
 }
 
