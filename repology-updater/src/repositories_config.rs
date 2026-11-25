@@ -4,11 +4,15 @@
 use std::fmt::Debug;
 use std::path::Path;
 
-use anyhow::Context;
+use anyhow::{Context, anyhow};
 use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 use walkdir::WalkDir;
 
+use crate::fetching::fetcher::Fetcher;
+use crate::fetching::fetchers::create_fetcher_options_json;
+use crate::parsing::parser::PackageParser;
+use crate::parsing::parsers::create_parser_options_json;
 use crate::utils::serde::{BrandColor, HumanReadableDuration,deserialize_one_or_many_strings};
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -37,6 +41,44 @@ pub struct Source {
     pub subrepo: Option<String>,
     #[serde(default)]
     pub packagelinks: Vec<PackageLink>,
+}
+
+impl Source {
+    pub fn spawn_fetcher(&self) -> anyhow::Result<Box<dyn Fetcher>> {
+        // XXX: we should instead spawn all fetchers while parsing the config
+        let mut spec = self.fetcher.clone();
+        let map = spec
+            .as_object_mut()
+            .ok_or_else(|| anyhow!("fetcher spec should be an object"))?;
+        let class = map
+            .remove("class")
+            .ok_or_else(|| anyhow!("fetcher spec should contain class name"))?;
+
+        Ok(create_fetcher_options_json(
+            class
+                .as_str()
+                .ok_or_else(|| anyhow!("fetcher class name should be a string"))?,
+            spec,
+        )?)
+    }
+
+    pub fn spawn_parser(&self) -> anyhow::Result<Box<dyn PackageParser>> {
+        // XXX: we should instead spawn all parsers while parsing the config
+        let mut spec = self.parser.clone();
+        let map = spec
+            .as_object_mut()
+            .ok_or_else(|| anyhow!("parser spec should be an object"))?;
+        let class = map
+            .remove("class")
+            .ok_or_else(|| anyhow!("parser spec should contain class name"))?;
+
+        Ok(create_parser_options_json(
+            class
+                .as_str()
+                .ok_or_else(|| anyhow!("parser class name should be a string"))?,
+            spec,
+        )?)
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize)]
