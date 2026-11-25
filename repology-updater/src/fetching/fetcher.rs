@@ -6,13 +6,6 @@ use std::path::{Path, PathBuf};
 use crate::fetching::http::Http;
 
 pub struct FetchStatus {
-    #[cfg_attr(
-        not(test),
-        expect(
-            unused,
-            reason = "will be used in update process which is not there yet"
-        )
-    )]
     pub was_modified: bool,
     pub state_path: PathBuf,
     #[allow(
