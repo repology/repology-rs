@@ -13,7 +13,7 @@ use crate::fetching::fetcher::Fetcher;
 use crate::fetching::fetchers::create_fetcher_options_json;
 use crate::parsing::parser::PackageParser;
 use crate::parsing::parsers::create_parser_options_json;
-use crate::utils::serde::{BrandColor, HumanReadableDuration,deserialize_one_or_many_strings};
+use crate::utils::serde::{BrandColor, HumanReadableDuration, deserialize_one_or_many_strings};
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
