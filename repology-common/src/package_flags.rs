@@ -7,7 +7,7 @@ use bitflags::bitflags;
 
 bitflags! {
     #[derive(Default, PartialEq, Clone, Copy, Eq)] // XXX: Serialize
-    pub struct PackageFlags: u32 {
+    pub struct PackageFlags: u64 {
         const Remove     = 1 << 0;
         const Devel      = 1 << 1;
         const Ignore     = 1 << 2;
