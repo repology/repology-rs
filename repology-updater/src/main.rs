@@ -19,6 +19,7 @@ mod parsing;
 mod raw_commands;
 mod repositories_config;
 mod ruleset;
+mod storage;
 mod utils;
 
 use clap::Parser;
