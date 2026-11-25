@@ -18,7 +18,10 @@ pub struct VersionStripper {
 }
 
 impl VersionStripper {
-    #[allow(clippy::new_without_default, reason = "we want const here")]
+    #[allow(
+        clippy::new_without_default,
+        reason = "because we want constness here; TODO: replace with const_derive(Default) when it's supported"
+    )]
     pub const fn new() -> Self {
         Self {
             strips: [const { None }; MAX_STRIPS],
