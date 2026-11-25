@@ -2850,6 +2850,7 @@ dependencies = [
  "async-rayon",
  "async-trait",
  "bitflags",
+ "chrono",
  "clap",
  "faine",
  "futures-util",
