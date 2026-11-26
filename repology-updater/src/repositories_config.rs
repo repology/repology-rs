@@ -19,14 +19,14 @@ use crate::utils::serde::{BrandColor, HumanReadableDuration, deserialize_one_or_
 #[serde(deny_unknown_fields)]
 pub struct RepositoryLink {
     pub desc: String,
-    pub url: String,
+    pub url: serde_saphyr::SingleQuoted<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PackageLink {
     pub r#type: String,
-    pub url: String,
+    pub url: serde_saphyr::SingleQuoted<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub priority: Option<u32>,
 }
@@ -39,7 +39,7 @@ pub struct Source {
     pub parser: serde_json::Value,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub subrepo: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub packagelinks: Vec<PackageLink>,
 }
 
@@ -108,20 +108,20 @@ pub struct Repository {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub default_maintainer: Option<String>,
     pub sources: Vec<Source>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub shadow: bool,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub incomplete: bool,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub repolinks: Vec<RepositoryLink>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub packagelinks: Vec<PackageLink>,
     pub groups: serde_saphyr::FlowSeq<Vec<String>>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct RepositoriesConfig {
-    pub repositories: Vec<Repository>,
+    pub repositories: Vec<serde_saphyr::SpaceAfter<Repository>>,
 }
 
 impl RepositoriesConfig {
@@ -188,7 +188,12 @@ impl RepositoriesConfig {
             }
         }
 
-        Ok(Self { repositories })
+        Ok(Self {
+            repositories: repositories
+                .into_iter()
+                .map(serde_saphyr::SpaceAfter)
+                .collect(),
+        })
     }
 
     pub fn to_yaml(&self) -> anyhow::Result<String> {
@@ -198,13 +203,17 @@ impl RepositoriesConfig {
     pub fn get_by_name<'a>(&'a self, name: &str) -> Option<&'a Repository> {
         self.repositories
             .iter()
-            .find(move |repository| repository.name == name)
+            .find(|repository| repository.0.name == name)
+            .map(|repository| &repository.0)
     }
 
     pub fn iter_by_name<'a>(&'a self, name: &'a str) -> impl Iterator<Item = &'a Repository> {
-        self.repositories.iter().filter(move |repository| {
-            repository.name == name || repository.groups.0.iter().any(|alias| alias == name)
-        })
+        self.repositories
+            .iter()
+            .filter(move |repository| {
+                repository.0.name == name || repository.0.groups.0.iter().any(|alias| alias == name)
+            })
+            .map(|repository| &repository.0)
     }
 }
 
