@@ -65,9 +65,8 @@ mod data {
     }
 }
 
-const VERSION_STRIPPER: VersionStripper = VersionStripper::new()
-    .with_strip_right(",")
-    .with_strip_right("_");
+const VERSION_STRIPPER: VersionStripper =
+    VersionStripper::default().strip_right(",").strip_right("_");
 
 pub struct FreeBsdParser {}
 

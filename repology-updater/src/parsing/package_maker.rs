@@ -453,9 +453,7 @@ mod tests {
         pkg.set_names("foobar", NameType::all());
         pkg.set_version_stripped(
             "0:1.2.3-4",
-            &VersionStripper::new()
-                .with_strip_left(":")
-                .with_strip_right("-"),
+            &VersionStripper::default().strip_left(":").strip_right("-"),
         );
         let package = pkg.finalize().unwrap();
 

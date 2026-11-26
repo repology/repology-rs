@@ -11,6 +11,7 @@
 #![cfg_attr(test, feature(iterator_try_collect))]
 #![cfg_attr(test, feature(test))]
 #![feature(trait_alias)]
+#![feature(const_default)]
 
 mod config;
 mod fetching;
