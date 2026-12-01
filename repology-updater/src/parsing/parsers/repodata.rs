@@ -103,7 +103,7 @@ mod data {
 }
 
 #[derive(Deserialize, Debug, Default)]
-#[serde(default)]
+#[serde(default, deny_unknown_fields)]
 pub struct RepodataParserOptions {
     pub allow_src: bool = true,
     pub allow_bin: bool = true,

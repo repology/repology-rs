@@ -39,7 +39,7 @@ enum ParserVariant {
 }
 
 #[derive(Deserialize, Debug, Default)]
-#[serde(default)]
+#[serde(default, deny_unknown_fields)]
 pub struct DebianParserOptions {
     pub allowed_vcs_urls_regex: Option<String>,
     pub version_garbage_words: Vec<String>,
