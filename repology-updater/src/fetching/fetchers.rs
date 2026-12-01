@@ -8,8 +8,8 @@ use crate::fetching::fetcher::Fetcher;
 
 #[derive(thiserror::Error, Debug)]
 pub enum CreateFetcherError {
-    #[error("unknown class name")]
-    UnknownClass,
+    #[error("unknown fetcher class name `{0}`")]
+    UnknownClass(String),
     #[error(transparent)]
     BadYaml(#[from] serde_saphyr::Error),
     #[error(transparent)]
@@ -46,7 +46,7 @@ pub fn create_fetcher_options_json(
             let options: repodata::RepodataFetcherOptions = serde_json::from_value(options)?;
             Ok(Box::new(repodata::RepodataFetcher::new(options)))
         }
-        _ => Err(CreateFetcherError::UnknownClass),
+        _ => Err(CreateFetcherError::UnknownClass(name.into())),
     }
 }
 

@@ -49,7 +49,7 @@ pub fn create_parser_options_json(
             let options: debian::DebianParserOptions = serde_json::from_value(options)?;
             Ok(Box::new(debian::OpenWrtPackagesParser::new(options)?))
         }
-        _ => Err(anyhow::anyhow!("invalid parser name {}", name)),
+        _ => Err(anyhow::anyhow!("unknown parser class name `{name}`")),
     }
 }
 
