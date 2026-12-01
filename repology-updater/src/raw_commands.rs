@@ -13,7 +13,7 @@ use crate::fetching::fetchers::create_fetcher_options_yaml;
 use crate::fetching::http::Http;
 use crate::parsing::error::PackageParsingError;
 use crate::parsing::parsers::create_parser_options_yaml;
-use crate::repositories_config::RepositoriesConfig;
+use crate::repositories::{RepositoryRegistry, raw::RepositoryRegistry as RawRepositoryRegistry};
 use crate::ruleset::Ruleset;
 use crate::storage::{Storage, normalize_path_component};
 use crate::utils::transact_dir::TransactionalDir;
@@ -161,9 +161,9 @@ async fn raw_command_async(command: &RawCommands, args: &CliArgs) {
         RawCommands::DumpRepositories { repositories_path } => {
             print!(
                 "{}",
-                RepositoriesConfig::parse(repositories_path)
+                RawRepositoryRegistry::parse(repositories_path)
                     .unwrap()
-                    .to_yaml()
+                    .dump_to_string()
                     .unwrap()
             );
         }
@@ -175,8 +175,7 @@ async fn raw_command_async(command: &RawCommands, args: &CliArgs) {
             parse_jobs,
             repository,
         } => {
-            let repositories_config =
-                Arc::new(RepositoriesConfig::parse(repositories_path).unwrap());
+            let repository_registry = RepositoryRegistry::parse(repositories_path).unwrap();
             let storage = Arc::new(Storage::new(storage_path));
             let http = Arc::new(Http::default());
             let parse_pool = Arc::new(
@@ -188,19 +187,14 @@ async fn raw_command_async(command: &RawCommands, args: &CliArgs) {
 
             let mut fetch_joinset = tokio::task::JoinSet::new();
 
-            for repository in repositories_config.iter_by_name(repository) {
+            for repository_config in repository_registry.iter_by_alias(repository) {
                 let fetch_mode = *fetch_mode;
                 let parse_mode = *parse_mode;
-                let repositories_config = Arc::clone(&repositories_config);
                 let storage = Arc::clone(&storage);
                 let http = Arc::clone(&http);
                 let parse_pool = Arc::clone(&parse_pool);
-                let repository_name = repository.name.clone();
                 fetch_joinset.spawn(async move {
-                    info!(repository_name, "fetch job started");
-                    let repository_config = repositories_config
-                        .get_by_name(&repository_name)
-                        .expect("repository should still be in the config");
+                    info!(repository = repository_config.name, "fetch job started");
 
                     let mut fetch_statuses: Vec<FetchStatus> = vec![];
                     // XXX: Each repository individual sources are fetched sequentially.
@@ -211,14 +205,13 @@ async fn raw_command_async(command: &RawCommands, args: &CliArgs) {
                     // individual repository fetch period to almost overall update operation
                     // period. This can be fixed by feting each source concurrently.
                     for source_config in &repository_config.sources {
-                        let fetch_path = storage.fetched_path(repository_config, source_config);
+                        let fetch_path = storage.fetched_path(&repository_config.name, &source_config.name);
                         // Creating parent directory here, for fetcher to be aware when it's
                         // first time fetch; XXX: instead, transactfs should use its own
                         // subdirs
                         std::fs::create_dir_all(fetch_path.parent().unwrap()).unwrap();
-                        let fetcher = source_config
-                            .spawn_fetcher()
-                            .expect("should be able to spawn fetcher");
+                        let fetcher = &source_config
+                            .fetcher;
 
                         if fetch_mode == FetchMode::No && let Some(status) = fetcher.current_state(&fetch_path).await.unwrap() {
                             info!(
@@ -278,7 +271,7 @@ async fn raw_command_async(command: &RawCommands, args: &CliArgs) {
 
                     let has_modified_sources = fetch_statuses.iter().any(|status| status.was_modified);
 
-                    let parsed_path = storage.parsed_path(repository_config);
+                    let parsed_path = storage.parsed_path(&repository_config.name);
                     std::fs::create_dir_all(parsed_path.parent().unwrap()).unwrap();
                     let parsed_dir = TransactionalDir::new(parsed_path);
 
@@ -310,23 +303,21 @@ async fn raw_command_async(command: &RawCommands, args: &CliArgs) {
                     } else {
                         let parsed_tx = parsed_dir.begin_replace().unwrap();
 
-                        info!(repository = repository_name, "running parse jobs");
+                        info!(repository = repository_config.name, "running parse jobs");
 
                         for (source_config, fetch_status) in
-                            repository_config.sources.iter().zip(fetch_statuses.iter())
+                            repository_config.sources.iter().cloned().zip(fetch_statuses.iter())
                         {
+                            let repository_config = Arc::clone(&repository_config);
                             let fetched_path = fetch_status.state_path.clone();
                             let parsed_path = parsed_tx.path.join(normalize_path_component(&source_config.name));
-                            let repository_name = repository_name.clone(); // XXX: may used scopes here
                             // Creating parent directory here, for fetcher to be aware when it's
                             // first time fetch; XXX: instead, transactfs should use its own
                             // subdirs
-                            let parser = source_config
-                                .spawn_parser()
-                                .expect("should be able to spawn parser");
+                            let parser = Arc::clone(&source_config.parser);
                             parse_pool.spawn_fifo_async(move || -> anyhow::Result<()> {
                                 info!(
-                                    repository_name,
+                                    repository = repository_config.name,
                                     parsed_path = parsed_path.display().to_string(),
                                     fetched_path = fetched_path.display().to_string(),
                                     "parse job started"
@@ -348,7 +339,7 @@ async fn raw_command_async(command: &RawCommands, args: &CliArgs) {
                                     })?;
                                     Ok(())
                                 })?;
-                                info!(repository_name, "parse job succeeded");
+                                info!(repository = repository_config.name, "parse job succeeded");
                                 Ok(())
                             }).await.unwrap();
                         }
@@ -362,27 +353,27 @@ async fn raw_command_async(command: &RawCommands, args: &CliArgs) {
                         // So we just live with this for now - it's not really a problem as failed
                         // fetch accept would lead to not accepting parsed data (which IS atomic)
                         // and resulting state will remain consistent.
-                        info!(repository = repository_name, "committing fetched states");
+                        info!(repository = repository_config.name, "committing fetched states");
                         for status in fetch_statuses {
                             status.accept().await.unwrap();
                         }
 
-                        info!(repository = repository_name, "committing new parsed state");
+                        info!(repository = repository_config.name, "committing new parsed state");
                         parsed_tx.commit().unwrap();
 
-                        info!(repository = repository_name, "done");
+                        info!(repository = repository_config.name, "done");
                         return;
                     }
 
                     if do_unsafe_fetched_commit {
-                        warn!(repository = repository_name, "committing fetched states without ensuring their validity by parsing");
+                        warn!(repository = repository_config.name, "committing fetched states without ensuring their validity by parsing");
                         for status in fetch_statuses {
                             eprintln!("XXX {}", status.state_path.display());
                             status.accept().await.unwrap();
                         }
                     }
 
-                    info!(repository = repository_name, "done");
+                    info!(repository = repository_config.name, "done");
                 });
             }
 

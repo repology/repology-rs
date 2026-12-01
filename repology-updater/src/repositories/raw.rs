@@ -1,28 +1,25 @@
 // SPDX-FileCopyrightText: Copyright 2025 Dmitry Marakasov <amdmi3@amdmi3.ru>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::fmt::Debug;
-use std::path::Path;
+use std::fmt::{Debug, Write};
+use std::path::{Path, PathBuf};
 
-use anyhow::{Context, anyhow};
+use anyhow::Context;
 use serde::{Deserialize, Serialize};
 use time::Date;
 use walkdir::WalkDir;
 
-use crate::fetching::fetcher::Fetcher;
-use crate::fetching::fetchers::create_fetcher_options_json;
-use crate::parsing::parser::PackageParser;
-use crate::parsing::parsers::create_parser_options_json;
-use crate::utils::serde::{BrandColor, HumanReadableDuration, deserialize_one_or_many_strings};
+use crate::repositories::types::{BrandColor, HumanReadableDuration};
+use crate::utils::serde::deserialize_one_or_many_strings;
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RepositoryLink {
     pub desc: String,
     pub url: serde_saphyr::SingleQuoted<String>,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PackageLink {
     pub r#type: String,
@@ -31,7 +28,7 @@ pub struct PackageLink {
     pub priority: Option<u32>,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Source {
     pub name: String,
@@ -43,45 +40,7 @@ pub struct Source {
     pub packagelinks: Vec<PackageLink>,
 }
 
-impl Source {
-    pub fn spawn_fetcher(&self) -> anyhow::Result<Box<dyn Fetcher>> {
-        // XXX: we should instead spawn all fetchers while parsing the config
-        let mut spec = self.fetcher.clone();
-        let map = spec
-            .as_object_mut()
-            .ok_or_else(|| anyhow!("fetcher spec should be an object"))?;
-        let class = map
-            .remove("class")
-            .ok_or_else(|| anyhow!("fetcher spec should contain class name"))?;
-
-        Ok(create_fetcher_options_json(
-            class
-                .as_str()
-                .ok_or_else(|| anyhow!("fetcher class name should be a string"))?,
-            spec,
-        )?)
-    }
-
-    pub fn spawn_parser(&self) -> anyhow::Result<Box<dyn PackageParser>> {
-        // XXX: we should instead spawn all parsers while parsing the config
-        let mut spec = self.parser.clone();
-        let map = spec
-            .as_object_mut()
-            .ok_or_else(|| anyhow!("parser spec should be an object"))?;
-        let class = map
-            .remove("class")
-            .ok_or_else(|| anyhow!("parser spec should contain class name"))?;
-
-        create_parser_options_json(
-            class
-                .as_str()
-                .ok_or_else(|| anyhow!("parser class name should be a string"))?,
-            spec,
-        )
-    }
-}
-
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Repository {
     pub name: String,
@@ -119,16 +78,22 @@ pub struct Repository {
     pub groups: serde_saphyr::FlowSeq<Vec<String>>,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
-pub struct RepositoriesConfig {
-    pub repositories: Vec<serde_saphyr::SpaceAfter<Repository>>,
+#[derive(Debug, Clone)]
+pub struct File {
+    pub path: PathBuf,
+    pub repositories: Vec<Repository>,
 }
 
-impl RepositoriesConfig {
-    pub fn parse(path: &Path) -> anyhow::Result<Self> {
-        let mut repositories: Vec<Repository> = vec![];
+#[derive(Debug, Clone)]
+pub struct RepositoryRegistry {
+    pub files: Vec<File>,
+}
 
-        for entry in WalkDir::new(path).sort_by_file_name().into_iter() {
+impl RepositoryRegistry {
+    pub fn parse(registry_path: &Path) -> anyhow::Result<Self> {
+        let mut files: Vec<File> = vec![];
+
+        for entry in WalkDir::new(registry_path).sort_by_file_name().into_iter() {
             let entry = entry?;
             if entry.file_type().is_file()
                 && entry
@@ -177,57 +142,61 @@ impl RepositoriesConfig {
                     })?
                 };
 
-                let mut chunk: Vec<Repository> =
-                    serde_saphyr::from_str(&yaml).with_context(|| {
+                files.push(File {
+                    path: entry
+                        .path()
+                        .strip_prefix(registry_path)
+                        .expect("path from walk should be relative to root")
+                        .to_path_buf(),
+                    repositories: serde_saphyr::from_str(&yaml).with_context(|| {
                         format!(
                             "failed to parse repositories config {}",
                             entry.path().display()
                         )
-                    })?;
-                repositories.append(&mut chunk);
+                    })?,
+                });
             }
         }
-
-        Ok(Self {
-            repositories: repositories
-                .into_iter()
-                .map(serde_saphyr::SpaceAfter)
-                .collect(),
-        })
+        Ok(Self { files })
     }
 
-    pub fn to_yaml(&self) -> anyhow::Result<String> {
-        Ok(serde_saphyr::to_string(&self.repositories)?)
+    pub fn dump_to_string(&self) -> anyhow::Result<String> {
+        let mut res = String::new();
+        for file in &self.files {
+            if !res.is_empty() {
+                writeln!(res)?;
+            }
+            writeln!(res, "# From {}", file.path.display())?;
+
+            serde_saphyr::to_fmt_writer(&mut res, &file.repositories)?;
+        }
+        Ok(res)
     }
 
-    pub fn get_by_name<'a>(&'a self, name: &str) -> Option<&'a Repository> {
-        self.repositories
-            .iter()
-            .find(|repository| repository.0.name == name)
-            .map(|repository| &repository.0)
-    }
-
-    pub fn iter_by_name<'a>(&'a self, name: &'a str) -> impl Iterator<Item = &'a Repository> {
-        self.repositories
-            .iter()
-            .filter(move |repository| {
-                repository.0.name == name || repository.0.groups.0.iter().any(|alias| alias == name)
-            })
-            .map(|repository| &repository.0)
+    pub fn dump_to_directory(&self, target_dir: &Path) -> anyhow::Result<()> {
+        for file in &self.files {
+            serde_saphyr::to_io_writer(
+                &mut std::fs::File::create(target_dir.join(&file.path))?,
+                &file.repositories,
+            )?;
+        }
+        Ok(())
     }
 }
 
 #[cfg(test)]
 #[coverage(off)]
 mod tests {
-    use insta::assert_debug_snapshot;
+    use insta::{assert_debug_snapshot, assert_snapshot};
 
     use super::*;
 
     #[test]
-    fn test_allflags() {
+    fn test_all() {
         let path = Path::new("src/fixtures/repositories_config/allflags");
-        let res = RepositoriesConfig::parse(path).expect("repositories config should be parsable");
-        assert_debug_snapshot!(res);
+        let repositories =
+            RepositoryRegistry::parse(path).expect("repositories config should be parsable");
+        assert_debug_snapshot!(repositories);
+        assert_snapshot!(repositories.dump_to_string().unwrap());
     }
 }

@@ -8,17 +8,18 @@
 #![feature(file_buffered)]
 #![feature(iter_collect_into)]
 #![feature(iter_intersperse)]
-#![cfg_attr(test, feature(iterator_try_collect))]
+#![feature(iterator_try_collect)]
 #![cfg_attr(test, feature(test))]
 #![feature(trait_alias)]
 #![feature(const_default)]
+#![feature(try_blocks)]
 
 mod config;
 mod fetching;
 mod package;
 mod parsing;
 mod raw_commands;
-mod repositories_config;
+mod repositories;
 mod ruleset;
 mod storage;
 mod utils;

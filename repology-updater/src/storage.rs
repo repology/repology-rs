@@ -3,8 +3,6 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::repositories_config::{Repository, Source};
-
 pub fn normalize_path_component(s: &str) -> String {
     s.chars()
         .map(|c| {
@@ -28,17 +26,17 @@ impl Storage {
         }
     }
 
-    pub fn fetched_path(&self, repository: &Repository, source: &Source) -> PathBuf {
+    pub fn fetched_path(&self, repository_name: &str, source_name: &str) -> PathBuf {
         self.root_path
-            .join(normalize_path_component(&repository.name))
+            .join(normalize_path_component(repository_name))
             .join("fetched")
-            .join(normalize_path_component(&source.name))
+            .join(normalize_path_component(source_name))
             .join("state")
     }
 
-    pub fn parsed_path(&self, repository: &Repository) -> PathBuf {
+    pub fn parsed_path(&self, repository_name: &str) -> PathBuf {
         self.root_path
-            .join(normalize_path_component(&repository.name))
+            .join(normalize_path_component(repository_name))
             .join("parsed")
     }
 }
