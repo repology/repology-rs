@@ -1,199 +1,86 @@
 // SPDX-FileCopyrightText: Copyright 2025 Dmitry Marakasov <amdmi3@amdmi3.ru>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
 
 use async_rayon::AsyncThreadPool;
 use tracing::{error, info, warn};
 
-use crate::config::{CliArgs, FetchMode, ParseMode, RawCommands};
 use crate::fetching::fetcher::FetchStatus;
-use crate::fetching::fetchers::create_fetcher_options_yaml;
 use crate::fetching::http::Http;
 use crate::parsing::error::PackageParsingError;
-use crate::parsing::parsers::create_parser_options_yaml;
-use crate::repositories::{RepositoryRegistry, raw::RepositoryRegistry as RawRepositoryRegistry};
-use crate::ruleset::Ruleset;
+use crate::repositories::RepositoryRegistry;
 use crate::storage::{Storage, normalize_path_component};
 use crate::utils::transact_dir::TransactionalDir;
 
-fn init_logging(debug: bool) {
-    use tracing_subscriber::filter::EnvFilter;
-    use tracing_subscriber::layer::SubscriberExt;
-    use tracing_subscriber::util::SubscriberInitExt;
-
-    let layer = {
-        let utc_offset = time::UtcOffset::current_local_offset().unwrap_or_else(|err| {
-            warn!(?err, "cannot determine local UTC offset");
-            time::UtcOffset::UTC
-        });
-
-        let time_format = time::macros::format_description!(
-            "[year]-[month]-[day] [hour]:[minute]:[second].[subsecond digits:6]"
-        );
-
-        tracing_subscriber::fmt::Layer::new()
-            .with_target(false)
-            .with_timer(tracing_subscriber::fmt::time::OffsetTime::new(
-                utc_offset,
-                time_format,
-            ))
-    };
-
-    tracing_subscriber::registry()
-        .with(EnvFilter::new(if debug { "debug" } else { "info" }))
-        .with(layer)
-        .init();
+#[derive(Clone, Copy, PartialEq, Eq, Default, clap::ValueEnum)]
+enum FetchMode {
+    #[default]
+    No,
+    Once,
+    Auto,
+    Force,
 }
 
-async fn raw_command_async(command: &RawCommands, args: &CliArgs) {
-    init_logging(args.debug);
+#[derive(Clone, Copy, PartialEq, Eq, Default, clap::ValueEnum)]
+enum ParseMode {
+    #[default]
+    No,
+    Once,
+    Auto,
+    Force,
+}
 
-    match command {
-        RawCommands::Parse {
-            parser_name,
-            parser_options,
-            state_path,
-            print,
-        } => {
-            let mut num_packages: u64 = 0;
-            let parser = create_parser_options_yaml(
-                parser_name,
-                parser_options.as_deref().unwrap_or_default(),
-            )
-            .unwrap();
-            let start = Instant::now();
-            parser
-                .parse(state_path, &mut |package_maker| {
-                    num_packages += 1;
-                    if *print {
-                        println!("{:#?}", package_maker.finalize()?)
-                    }
-                    Ok(())
-                })
-                .unwrap();
-            let duration = Instant::now() - start;
-            eprintln!(
-                "Parsed {} package(s) in {:.2} sec ({:.2} packages/sec)",
-                num_packages,
-                duration.as_secs_f64(),
-                num_packages as f64 / duration.as_secs_f64()
-            );
-        }
-        RawCommands::Fetch {
-            fetcher_name,
-            state_path,
-            fetcher_options,
-        } => {
-            let fetcher = create_fetcher_options_yaml(fetcher_name, fetcher_options).unwrap();
-            let start = Instant::now();
+/// Run complete update process
+#[derive(clap::Args)]
+pub struct UpdateCommand {
+    /// Path to repositories config
+    #[arg(long, value_name = "PATH")]
+    repositories_path: PathBuf,
 
-            let fetch_result = fetcher.fetch(state_path, &Http::default()).await.unwrap();
-            fetch_result.accept().await.unwrap();
+    /// Path to storage
+    #[arg(long, value_name = "PATH")]
+    storage_path: PathBuf,
 
-            let duration = Instant::now() - start;
-            eprintln!("Fetched in {:.2} sec", duration.as_secs_f64());
-        }
-        RawCommands::FetchParse {
-            parser_name,
-            parser_options,
-            fetcher_name,
-            fetcher_options,
-            state_path,
-            print,
-        } => {
-            let parser = create_parser_options_yaml(
-                parser_name,
-                parser_options.as_deref().unwrap_or_default(),
-            )
-            .unwrap();
-            let fetcher = create_fetcher_options_yaml(fetcher_name, fetcher_options).unwrap();
+    /// Whether do fetch repositories
+    #[arg(long = "fetch", value_name = "MODE")]
+    fetch_mode: FetchMode,
 
-            let start = Instant::now();
-            let fetch_result = fetcher.fetch(state_path, &Http::default()).await.unwrap();
-            let duration = Instant::now() - start;
+    /// Whether do parse repositories
+    #[arg(long = "parse", value_name = "MODE")]
+    parse_mode: ParseMode,
 
-            eprintln!("Fetched in {:.2} sec", duration.as_secs_f64());
+    /// Parallel parse jobs
+    #[arg(long, value_name = "COUNT", default_value_t = 1)]
+    parse_jobs: usize,
 
-            let res: anyhow::Result<(u64, Duration)> = {
-                let print = *print;
-                let path = fetch_result.state_path.clone();
-                async_rayon::spawn(move || {
-                    let mut num_packages: u64 = 0;
-                    let start = Instant::now();
-                    parser.parse(&path, &mut |package_maker| {
-                        num_packages += 1;
-                        if print {
-                            println!("{:#?}", package_maker.finalize()?)
-                        }
-                        Ok(())
-                    })?;
-                    let parse_duration = Instant::now() - start;
-                    Ok((num_packages, parse_duration))
-                })
-                .await
-            };
+    /// Repository names/aliases to process
+    #[arg(long, value_name = "NAME or GROUP")]
+    repository: String,
+}
 
-            let (num_packages, parse_duration) = match res {
-                Ok(res) => res,
-                Err(e) => {
-                    eprintln!("Parsing failed ({:?}), rejecting freshly fetched data", e);
-                    return;
-                }
-            };
+impl UpdateCommand {
+    pub async fn run(&self) {
+        let repository_registry = RepositoryRegistry::parse(&self.repositories_path).unwrap();
+        let storage = Arc::new(Storage::new(&self.storage_path));
+        let http = Arc::new(Http::default());
+        let parse_pool = Arc::new(
+            rayon::ThreadPoolBuilder::new()
+                .num_threads(self.parse_jobs)
+                .build()
+                .unwrap(),
+        );
 
-            fetch_result.accept().await.unwrap();
+        let mut fetch_joinset = tokio::task::JoinSet::new();
 
-            eprintln!(
-                "Parsed {} package(s) in {:.2} sec ({:.2} packages/sec)",
-                num_packages,
-                parse_duration.as_secs_f64(),
-                num_packages as f64 / parse_duration.as_secs_f64()
-            );
-        }
-        RawCommands::DumpRuleset { ruleset_path } => {
-            let ruleset = Ruleset::parse(ruleset_path).unwrap();
-            for rule in &ruleset.rules {
-                print!("- {}", rule.to_yaml().unwrap());
-            }
-        }
-        RawCommands::DumpRepositories { repositories_path } => {
-            print!(
-                "{}",
-                RawRepositoryRegistry::parse(repositories_path)
-                    .unwrap()
-                    .dump_to_string()
-                    .unwrap()
-            );
-        }
-        RawCommands::Update {
-            repositories_path,
-            storage_path,
-            fetch_mode,
-            parse_mode,
-            parse_jobs,
-            repository,
-        } => {
-            let repository_registry = RepositoryRegistry::parse(repositories_path).unwrap();
-            let storage = Arc::new(Storage::new(storage_path));
-            let http = Arc::new(Http::default());
-            let parse_pool = Arc::new(
-                rayon::ThreadPoolBuilder::new()
-                    .num_threads(*parse_jobs)
-                    .build()
-                    .unwrap(),
-            );
-
-            let mut fetch_joinset = tokio::task::JoinSet::new();
-
-            for repository_config in repository_registry.iter_by_alias(repository) {
-                let fetch_mode = *fetch_mode;
-                let parse_mode = *parse_mode;
-                let storage = Arc::clone(&storage);
-                let http = Arc::clone(&http);
-                let parse_pool = Arc::clone(&parse_pool);
-                fetch_joinset.spawn(async move {
+        for repository_config in repository_registry.iter_by_alias(&self.repository) {
+            let fetch_mode = self.fetch_mode;
+            let parse_mode = self.parse_mode;
+            let storage = Arc::clone(&storage);
+            let http = Arc::clone(&http);
+            let parse_pool = Arc::clone(&parse_pool);
+            fetch_joinset.spawn(async move {
                     info!(repository = repository_config.name, "fetch job started");
 
                     let mut fetch_statuses: Vec<FetchStatus> = vec![];
@@ -375,17 +262,10 @@ async fn raw_command_async(command: &RawCommands, args: &CliArgs) {
 
                     info!(repository = repository_config.name, "done");
                 });
-            }
-
-            fetch_joinset.join_all().await;
-
-            info!("done");
         }
-    }
-}
 
-pub fn raw_command(command: &RawCommands, args: &CliArgs) {
-    tokio::runtime::Runtime::new()
-        .unwrap()
-        .block_on(raw_command_async(command, args));
+        fetch_joinset.join_all().await;
+
+        info!("done");
+    }
 }

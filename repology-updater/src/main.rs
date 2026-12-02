@@ -14,26 +14,64 @@
 #![feature(const_default)]
 #![feature(try_blocks)]
 
-mod config;
+mod commands;
 mod fetching;
 mod package;
 mod parsing;
-mod raw_commands;
 mod repositories;
 mod ruleset;
 mod storage;
 mod utils;
 
 use clap::Parser;
+use tracing::warn;
 
-use config::{CliArgs, Commands};
+use commands::Commands;
+
+#[derive(Parser)]
+#[command(version, about, long_about = None)]
+pub struct CliArgs {
+    /// Enable debug logging
+    #[arg(long)]
+    pub debug: bool,
+
+    #[command(subcommand)]
+    pub command: Commands,
+}
+
+fn init_logging(debug: bool) {
+    use tracing_subscriber::filter::EnvFilter;
+    use tracing_subscriber::layer::SubscriberExt;
+    use tracing_subscriber::util::SubscriberInitExt;
+
+    let layer = {
+        let utc_offset = time::UtcOffset::current_local_offset().unwrap_or_else(|err| {
+            warn!(?err, "cannot determine local UTC offset");
+            time::UtcOffset::UTC
+        });
+
+        let time_format = time::macros::format_description!(
+            "[year]-[month]-[day] [hour]:[minute]:[second].[subsecond digits:6]"
+        );
+
+        tracing_subscriber::fmt::Layer::new()
+            .with_target(false)
+            .with_timer(tracing_subscriber::fmt::time::OffsetTime::new(
+                utc_offset,
+                time_format,
+            ))
+    };
+
+    tracing_subscriber::registry()
+        .with(EnvFilter::new(if debug { "debug" } else { "info" }))
+        .with(layer)
+        .init();
+}
 
 fn main() {
     let args = CliArgs::parse();
 
-    match &args.command {
-        Commands::Raw { command } => {
-            raw_commands::raw_command(command, &args);
-        }
-    }
+    init_logging(args.debug);
+
+    args.command.run();
 }
