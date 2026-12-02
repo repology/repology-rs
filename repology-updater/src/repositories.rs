@@ -154,7 +154,7 @@ impl TryFrom<raw::Repository> for Repository {
             statsgroup: raw.statsgroup,
             singular: raw.singular,
             family: raw.family,
-            ruleset: raw.ruleset,
+            ruleset: raw.ruleset.0,
             color: raw.color,
             minpackages: raw.minpackages,
             update_period: raw.update_period,
@@ -184,7 +184,7 @@ impl TryFrom<raw::RepositoryRegistry> for RepositoryRegistry {
                 .files
                 .into_iter()
                 .flat_map(|file| file.repositories.into_iter())
-                .map(|raw_repository| Repository::try_from(raw_repository).map(Arc::new))
+                .map(|raw_repository| Repository::try_from(raw_repository.0).map(Arc::new))
                 .try_collect()?,
         })
     }

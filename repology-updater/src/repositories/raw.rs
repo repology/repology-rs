@@ -1,16 +1,18 @@
 // SPDX-FileCopyrightText: Copyright 2025 Dmitry Marakasov <amdmi3@amdmi3.ru>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::fmt::{Debug, Write};
+use std::fmt::Debug;
 use std::path::{Path, PathBuf};
 
 use anyhow::Context;
 use serde::{Deserialize, Serialize};
+use serde_saphyr::{FlowSeq, SpaceAfter};
+use serde_with::{formats::PreferOne, serde_as};
 use time::Date;
 use walkdir::WalkDir;
 
 use crate::repositories::types::{BrandColor, HumanReadableDuration};
-use crate::utils::serde::deserialize_one_or_many_strings;
+use crate::utils::serde::FlowSeqOneOrMany;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -40,6 +42,7 @@ pub struct Source {
     pub packagelinks: Vec<PackageLink>,
 }
 
+#[serde_as]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Repository {
@@ -53,8 +56,8 @@ pub struct Repository {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub singular: Option<String>,
     pub family: String,
-    #[serde(deserialize_with = "deserialize_one_or_many_strings")]
-    pub ruleset: Vec<String>,
+    #[serde_as(as = "FlowSeqOneOrMany<_, PreferOne>")]
+    pub ruleset: FlowSeq<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub color: Option<BrandColor>,
     pub minpackages: u64,
@@ -75,13 +78,13 @@ pub struct Repository {
     pub repolinks: Vec<RepositoryLink>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub packagelinks: Vec<PackageLink>,
-    pub groups: serde_saphyr::FlowSeq<Vec<String>>,
+    pub groups: FlowSeq<Vec<String>>,
 }
 
 #[derive(Debug, Clone)]
 pub struct File {
     pub path: PathBuf,
-    pub repositories: Vec<Repository>,
+    pub repositories: Vec<SpaceAfter<Repository>>,
 }
 
 #[derive(Debug, Clone)]
@@ -163,11 +166,6 @@ impl RepositoryRegistry {
     pub fn dump_to_string(&self) -> anyhow::Result<String> {
         let mut res = String::new();
         for file in &self.files {
-            if !res.is_empty() {
-                writeln!(res)?;
-            }
-            writeln!(res, "# From {}", file.path.display())?;
-
             serde_saphyr::to_fmt_writer(&mut res, &file.repositories)?;
         }
         Ok(res)

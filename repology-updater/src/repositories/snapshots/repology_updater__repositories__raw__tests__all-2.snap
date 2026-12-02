@@ -2,7 +2,6 @@
 source: repology-updater/src/repositories/raw.rs
 expression: repositories.dump_to_string().unwrap()
 ---
-# From 0.yaml
 - name: foorepo
   sortname: foorepo_0
   type: repository
@@ -10,8 +9,7 @@ expression: repositories.dump_to_string().unwrap()
   statsgroup: Foo Group
   singular: Foo package
   family: foo_family
-  ruleset:
-  - foo_ruleset
+  ruleset: foo_ruleset
   color: "880000"
   minpackages: 1
   update_period: 604800
