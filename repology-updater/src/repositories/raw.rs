@@ -15,6 +15,96 @@ use crate::repositories::types::{BrandColor, HumanReadableDuration};
 use crate::utils::serde::FlowSeqOneOrMany;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RepositoryType {
+    Repository,
+    Site,
+    Modules,
+}
+
+// TODO: may use enum_convert or enum_to_enum to remove this boilerplate
+impl From<RepositoryType> for repology_common::RepositoryType {
+    fn from(raw: RepositoryType) -> Self {
+        match raw {
+            RepositoryType::Repository => repology_common::RepositoryType::Repository,
+            RepositoryType::Site => repology_common::RepositoryType::Site,
+            RepositoryType::Modules => repology_common::RepositoryType::Modules,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum LinkType {
+    UpstreamHomepage,
+    UpstreamDownload,
+    UpstreamRepository,
+    UpstreamIssueTracker,
+    ProjectHomepage,
+    PackageHomepage,
+    PackageDownload,
+    PackageSources,
+    PackageIssueTracker,
+    PackageRecipe,
+    PackageRecipeRaw,
+    PackagePatch,
+    PackagePatchRaw,
+    PackageBuildLog,
+    PackageBuildLogRaw,
+    PackageNewVersionChecker,
+    UpstreamDocumentation,
+    UpstreamChangelog,
+    ProjectDownload,
+    UpstreamDonation,
+    UpstreamDiscussion,
+    UpstreamCoverage,
+    UpstreamCi,
+    UpstreamWiki,
+    PackageStatistics,
+    PackageBuildStatus,
+    PackageBuildLogs,
+    UpstreamDownloadPage,
+}
+
+// TODO: may use enum_convert or enum_to_enum to remove this boilerplate
+impl From<LinkType> for repology_common::LinkType {
+    fn from(raw: LinkType) -> Self {
+        match raw {
+            LinkType::UpstreamHomepage => repology_common::LinkType::UpstreamHomepage,
+            LinkType::UpstreamDownload => repology_common::LinkType::UpstreamDownload,
+            LinkType::UpstreamRepository => repology_common::LinkType::UpstreamRepository,
+            LinkType::UpstreamIssueTracker => repology_common::LinkType::UpstreamIssueTracker,
+            LinkType::ProjectHomepage => repology_common::LinkType::ProjectHomepage,
+            LinkType::PackageHomepage => repology_common::LinkType::PackageHomepage,
+            LinkType::PackageDownload => repology_common::LinkType::PackageDownload,
+            LinkType::PackageSources => repology_common::LinkType::PackageSources,
+            LinkType::PackageIssueTracker => repology_common::LinkType::PackageIssueTracker,
+            LinkType::PackageRecipe => repology_common::LinkType::PackageRecipe,
+            LinkType::PackageRecipeRaw => repology_common::LinkType::PackageRecipeRaw,
+            LinkType::PackagePatch => repology_common::LinkType::PackagePatch,
+            LinkType::PackagePatchRaw => repology_common::LinkType::PackagePatchRaw,
+            LinkType::PackageBuildLog => repology_common::LinkType::PackageBuildLog,
+            LinkType::PackageBuildLogRaw => repology_common::LinkType::PackageBuildLogRaw,
+            LinkType::PackageNewVersionChecker => {
+                repology_common::LinkType::PackageNewVersionChecker
+            }
+            LinkType::UpstreamDocumentation => repology_common::LinkType::UpstreamDocumentation,
+            LinkType::UpstreamChangelog => repology_common::LinkType::UpstreamChangelog,
+            LinkType::ProjectDownload => repology_common::LinkType::ProjectDownload,
+            LinkType::UpstreamDonation => repology_common::LinkType::UpstreamDonation,
+            LinkType::UpstreamDiscussion => repology_common::LinkType::UpstreamDiscussion,
+            LinkType::UpstreamCoverage => repology_common::LinkType::UpstreamCoverage,
+            LinkType::UpstreamCi => repology_common::LinkType::UpstreamCi,
+            LinkType::UpstreamWiki => repology_common::LinkType::UpstreamWiki,
+            LinkType::PackageStatistics => repology_common::LinkType::PackageStatistics,
+            LinkType::PackageBuildStatus => repology_common::LinkType::PackageBuildStatus,
+            LinkType::PackageBuildLogs => repology_common::LinkType::PackageBuildLogs,
+            LinkType::UpstreamDownloadPage => repology_common::LinkType::UpstreamDownloadPage,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RepositoryLink {
     pub desc: String,
@@ -24,7 +114,7 @@ pub struct RepositoryLink {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PackageLink {
-    pub r#type: String,
+    pub r#type: LinkType,
     pub url: serde_saphyr::SingleQuoted<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub priority: Option<u32>,
@@ -49,7 +139,7 @@ pub struct Repository {
     pub name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sortname: Option<String>,
-    pub r#type: String,
+    pub r#type: RepositoryType,
     pub desc: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub statsgroup: Option<String>,

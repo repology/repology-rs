@@ -13,7 +13,7 @@ RepositoryRegistry {
                         sortname: Some(
                             "foorepo_0",
                         ),
-                        type: "repository",
+                        type: Repository,
                         desc: "Foo Repository",
                         statsgroup: Some(
                             "Foo Group",
@@ -89,7 +89,7 @@ RepositoryRegistry {
                         ],
                         packagelinks: [
                             PackageLink {
-                                type: "PACKAGE_SOURCES",
+                                type: PackageSources,
                                 url: SingleQuoted(
                                     "https://git.example.com/{srcname}",
                                 ),

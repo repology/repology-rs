@@ -12,6 +12,8 @@ use std::sync::Arc;
 use anyhow::{Context, anyhow};
 use time::Date;
 
+use repology_common::{LinkType, RepositoryType};
+
 use crate::fetching::fetcher::Fetcher;
 use crate::fetching::fetchers::create_fetcher_options_json;
 use crate::parsing::parser::PackageParser;
@@ -33,7 +35,7 @@ impl From<raw::RepositoryLink> for RepositoryLink {
 }
 
 pub struct PackageLink {
-    pub r#type: String,
+    pub r#type: LinkType,
     pub url: String,
     pub priority: Option<u32>,
 }
@@ -41,7 +43,7 @@ pub struct PackageLink {
 impl From<raw::PackageLink> for PackageLink {
     fn from(raw: raw::PackageLink) -> Self {
         Self {
-            r#type: raw.r#type,
+            r#type: raw.r#type.into(),
             url: raw.url.0,
             priority: raw.priority,
         }
@@ -114,7 +116,7 @@ impl TryFrom<raw::Source> for Source {
 pub struct Repository {
     pub name: String,
     pub sortname: Option<String>,
-    pub r#type: String,
+    pub r#type: RepositoryType,
     pub desc: String,
     pub statsgroup: Option<String>,
     pub singular: Option<String>,
@@ -149,7 +151,7 @@ impl TryFrom<raw::Repository> for Repository {
         Ok(Self {
             name: raw.name,
             sortname: raw.sortname,
-            r#type: raw.r#type,
+            r#type: raw.r#type.into(),
             desc: raw.desc,
             statsgroup: raw.statsgroup,
             singular: raw.singular,
