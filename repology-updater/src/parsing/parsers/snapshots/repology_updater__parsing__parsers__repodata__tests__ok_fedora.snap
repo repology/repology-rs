@@ -14,7 +14,7 @@ expression: res.unwrap()
         rawversion: "0.27.1-5.fc44",
         arch: "src",
         category: "Unspecified",
-        comment: "Cross-Platform RTS Game of Ancient Warfare",
+        summary: "Cross-Platform RTS Game of Ancient Warfare",
         licenses: [
             "GPL-2.0-or-later AND LicenseRef-Callaway-BSD AND LicenseRef-Callaway-MIT AND IPL-1.0 AND MPL-2.0",
         ],

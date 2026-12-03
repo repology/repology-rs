@@ -14,7 +14,7 @@ expression: res.unwrap()
         rawversion: "0.6-36.fc43",
         arch: "src",
         category: "Unspecified",
-        comment: "Music AcoustID fingerprinting application",
+        summary: "Music AcoustID fingerprinting application",
         licenses: [
             "GPLv2+",
         ],

@@ -23,7 +23,7 @@ expression: res.unwrap()
             "builder@centos.org",
         ],
         category: "Unspecified",
-        comment: "Mobile broadband modem management service",
+        summary: "Mobile broadband modem management service",
         licenses: [
             "GPL-2.0-or-later",
         ],

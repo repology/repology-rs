@@ -13,7 +13,7 @@ expression: res.unwrap()
         projectname_seed: "ACE",
         rawversion: "1.01",
         category: "Science",
-        comment: "Accurate Correction of Errors",
+        summary: "Accurate Correction of Errors",
         links: [
             Link {
                 type: UpstreamHomepage,

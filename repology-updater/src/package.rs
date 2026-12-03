@@ -37,7 +37,7 @@ pub struct ParsedPackage {
 
     pub maintainers: Vec<String>,
     pub category: Option<String>,
-    pub comment: Option<String>,
+    pub summary: Option<String>,
     pub licenses: Vec<String>,
 
     pub extrafields: HashMap<String, ExtraField>,
@@ -98,7 +98,7 @@ impl std::fmt::Debug for ParsedPackage {
 
         field_vec!(f, self.maintainers);
         field_opt!(f, self.category);
-        field_opt!(f, self.comment);
+        field_opt!(f, self.summary);
         field_vec!(f, self.licenses);
 
         field_vec!(f, self.extrafields);
@@ -146,7 +146,7 @@ pub struct Package {
 
     pub maintainers: Vec<String>,
     pub category: Option<String>,
-    pub comment: Option<String>,
+    pub summary: Option<String>,
     pub licenses: Vec<String>,
 
     pub extrafields: HashMap<String, String>,

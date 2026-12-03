@@ -28,7 +28,7 @@ pub struct PackageMaker {
 
     maintainers: Vec<String>,
     category: Option<String>,
-    comment: Option<String>,
+    summary: Option<String>,
     licenses: Vec<String>,
 
     extrafields: HashMap<String, ExtraField>,
@@ -147,7 +147,7 @@ impl PackageMaker {
 
     pub fn set_summary(&mut self, summary: impl Into<String>) -> &mut Self {
         // TODO: strip, limit length
-        self.comment = Some(summary.into());
+        self.summary = Some(summary.into());
         self
     }
 
@@ -338,7 +338,7 @@ impl PackageMaker {
 
             maintainers: self.maintainers,
             category: self.category,
-            comment: self.comment,
+            summary: self.summary,
             licenses: self.licenses,
 
             extrafields: self.extrafields,

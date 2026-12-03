@@ -14,7 +14,7 @@ expression: res.unwrap()
             "silvan.calarco@mambasoft.it",
         ],
         category: "Graphical Desktop/Applications/Educational",
-        comment: "54321 is five games in four-, three-, or two-dimensions for one player.",
+        summary: "54321 is five games in four-, three-, or two-dimensions for one player.",
         licenses: [
             "Freeware",
         ],

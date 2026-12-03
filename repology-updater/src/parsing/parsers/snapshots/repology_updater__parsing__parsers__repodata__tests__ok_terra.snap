@@ -12,7 +12,7 @@ expression: res.unwrap()
         rawversion: "3.4.0-1.fcrawhide",
         arch: "noarch",
         category: "Unspecified",
-        comment: "Patched Nerd fonts: 0xProto",
+        summary: "Patched Nerd fonts: 0xProto",
         licenses: [
             "OFL-1.1",
         ],

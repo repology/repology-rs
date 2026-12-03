@@ -14,7 +14,7 @@ expression: res.unwrap()
             "office@freebsd.org",
         ],
         category: "arabic",
-        comment: "Aspell Arabic dictionaries",
+        summary: "Aspell Arabic dictionaries",
         links: [
             Link {
                 type: UpstreamHomepage,
