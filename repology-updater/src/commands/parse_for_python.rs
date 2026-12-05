@@ -32,23 +32,23 @@ impl ParseForPythonCommand {
         .unwrap();
 
         let res = parser.parse(&self.state_path, &mut |package_maker| {
-            println!(
-                "{}",
-                serde_json::to_string(&json!(
+            serde_json::to_writer(
+                std::io::stdout(),
+                &json!(
                     {
                         "package": package_maker,
                     }
-                ))
-                .unwrap()
-            );
+                ),
+            )
+            .unwrap();
+            println!();
             Ok(())
         });
 
         if let Err(error) = res {
-            println!(
-                "{}",
-                serde_json::to_string(&json!({"exception": format!("{}", error)})).unwrap()
-            )
+            serde_json::to_writer(std::io::stdout(), &json!({"exception": error.to_string()}))
+                .unwrap();
+            println!();
         } else {
             println!(r#"{{"finish":true}}"#);
         }
