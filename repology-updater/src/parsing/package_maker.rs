@@ -4,6 +4,7 @@
 use std::collections::HashMap;
 
 use bitflags::bitflags;
+use serde::Serialize;
 
 use repology_common::{LinkType, PackageFlags};
 
@@ -11,43 +12,88 @@ use crate::package::{ExtraField, Link, ParsedPackage};
 use crate::parsing::error::PackageParsingError;
 use crate::parsing::utils::version::VersionStripper;
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum LogSeverity {
+    Notice,
+    Warning,
+    Error,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct LogLine {
+    severity: LogSeverity,
+    message: String,
+}
+
+// TODO: rename to PackageBuilder
+// TODO: Serialize is currently only needed for parse_for_python,
+// may be removed when python is dropped
+#[derive(Debug, Clone, Default, Serialize)]
 pub struct PackageMaker {
+    #[serde(skip_serializing_if = "Option::is_none")]
     subrepo: Option<String>,
 
+    #[serde(skip_serializing_if = "Option::is_none")]
     srcname: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     binname: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
     binnames: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     trackname: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     visiblename: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     projectname_seed: Option<String>,
 
+    #[serde(skip_serializing_if = "Option::is_none")]
     rawversion: Option<String>,
 
+    #[serde(skip_serializing_if = "Option::is_none")]
     arch: Option<String>,
 
     maintainers: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     category: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     summary: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
     licenses: Vec<String>,
 
+    #[serde(skip_serializing_if = "HashMap::is_empty")]
     extrafields: HashMap<String, ExtraField>,
 
+    #[serde(skip_serializing_if = "Option::is_none")]
     cpe_vendor: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     cpe_product: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     cpe_edition: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     cpe_lang: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     cpe_sw_edition: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     cpe_target_sw: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     cpe_target_hw: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     cpe_other: Option<String>,
 
+    #[serde(skip_serializing_if = "Vec::is_empty")]
     links: Vec<Link>,
 
+    #[serde(skip_serializing_if = "Option::is_none")]
     version: Option<String>,
 
+    #[serde(skip_serializing_if = "PackageFlags::is_empty")]
     flags: PackageFlags,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
     flavors: Vec<String>,
+
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    log_lines: Vec<LogLine>,
 }
 
 bitflags! {
@@ -127,8 +173,9 @@ impl PackageMaker {
         raw_version: impl Into<String>,
     ) -> &mut Self {
         // TODO: strip, forbid newlines
+        let version = version.into();
         self.rawversion = Some(raw_version.into());
-        self.version = Some(version.into());
+        self.version = Some(version);
         self
     }
 
@@ -262,6 +309,35 @@ impl PackageMaker {
 
     pub fn set_flags(&mut self, flags: PackageFlags) -> &mut Self {
         self.flags |= flags;
+        self
+    }
+
+    // TODO: Switch these to plain tracing logging, which is captured
+    // during package parsing with tracing::subscriber::with_default
+    #[expect(unused, reason = "not used in any parsers yet")]
+    pub fn log_info(&mut self, message: impl Into<String>) -> &mut Self {
+        self.log_lines.push(LogLine {
+            severity: LogSeverity::Notice,
+            message: message.into(),
+        });
+        self
+    }
+
+    #[expect(unused, reason = "not used in any parsers yet")]
+    pub fn log_warn(&mut self, message: impl Into<String>) -> &mut Self {
+        self.log_lines.push(LogLine {
+            severity: LogSeverity::Warning,
+            message: message.into(),
+        });
+        self
+    }
+
+    #[expect(unused, reason = "not used in any parsers yet")]
+    pub fn log_error(&mut self, message: impl Into<String>) -> &mut Self {
+        self.log_lines.push(LogLine {
+            severity: LogSeverity::Error,
+            message: message.into(),
+        });
         self
     }
 

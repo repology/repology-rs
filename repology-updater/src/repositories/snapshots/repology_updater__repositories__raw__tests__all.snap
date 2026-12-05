@@ -41,6 +41,7 @@ RepositoryRegistry {
                         pessimized: Some(
                             "false",
                         ),
+                        parse_with_rust: None,
                         valid_till: Some(
                             2024-01-01,
                         ),
