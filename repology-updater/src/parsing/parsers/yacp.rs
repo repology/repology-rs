@@ -62,7 +62,7 @@ impl YacpParser {
         pkg.set_version(package.version);
         pkg.add_categories(package.category);
         pkg.set_summary(package.summary);
-        pkg.add_link(LinkType::UpstreamHomepage, package.homepage);
+        pkg.add_link(LinkType::UpstreamHomepage, package.homepage)?;
         pkg.add_binnames(
             package
                 .subpackages

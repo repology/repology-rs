@@ -21,7 +21,7 @@ expression: res.unwrap()
         links: [
             Link {
                 type: UpstreamHomepage,
-                url: "http://play0ad.com",
+                url: "http://play0ad.com/",
                 fragment: None,
             },
         ],

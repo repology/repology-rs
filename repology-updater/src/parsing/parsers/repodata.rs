@@ -251,7 +251,7 @@ impl RepodataParser {
         pkg.set_flags(flags);
 
         pkg.set_summary(pkgdata.summary);
-        pkg.add_link(LinkType::UpstreamHomepage, pkgdata.url);
+        pkg.add_link(LinkType::UpstreamHomepage, pkgdata.url)?;
         pkg.add_category(pkgdata.format.group);
         pkg.add_license(pkgdata.format.license);
         pkg.set_arch(pkgdata.arch);

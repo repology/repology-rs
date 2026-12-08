@@ -73,7 +73,7 @@ impl TinCanParser {
         let mut patches = vec![];
         for source in &pkgdata.meta.sources {
             if source.contains("://") {
-                pkg.add_link(LinkType::UpstreamDownload, source);
+                pkg.add_link(LinkType::UpstreamDownload, source)?;
             } else if source.starts_with("files/") && source.ends_with(".patch") {
                 if !std::fs::exists(package_path_absolute.join(source))? {
                     bail!(

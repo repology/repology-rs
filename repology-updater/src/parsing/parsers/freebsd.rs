@@ -101,7 +101,7 @@ impl FreeBsdParser {
         pkg.add_links(
             LinkType::UpstreamHomepage,
             pkgdata.www.split_ascii_whitespace(),
-        );
+        )?;
 
         Ok(process(pkg)?)
     }

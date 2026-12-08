@@ -134,9 +134,9 @@ impl DebianParserBase {
                 pkgdata.get("Architecture").inspect(|v| {
                     pkg.set_arch(*v);
                 });
-                pkgdata.get("URL").inspect(|v| {
-                    pkg.add_link(LinkType::UpstreamHomepage, *v);
-                });
+                if let Some(url) = pkgdata.get("URL") {
+                    pkg.add_link(LinkType::UpstreamHomepage, url)?;
+                }
                 #[cfg(not(feature = "legacy-compatibility"))]
                 {
                     pkgdata.get("License").inspect(|v| {
@@ -193,15 +193,15 @@ impl DebianParserBase {
         pkgdata.get("Section").inspect(|v| {
             pkg.add_category(*v);
         });
-        pkgdata.get("Homepage").inspect(|v| {
-            pkg.add_link(LinkType::UpstreamHomepage, *v);
-        });
+        if let Some(homepage) = pkgdata.get("Homepage") {
+            pkg.add_link(LinkType::UpstreamHomepage, homepage)?;
+        }
 
         if let Some(regex) = &self.allowed_vcs_urls_regex
             && let Some(vcs_link) = extract_vcs_link(&pkgdata)
             && regex.is_match(vcs_link)
         {
-            pkg.add_link(LinkType::PackageSources, vcs_link);
+            pkg.add_link(LinkType::PackageSources, vcs_link)?;
         }
 
         Ok(process(pkg)?)

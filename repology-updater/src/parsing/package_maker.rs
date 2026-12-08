@@ -1,6 +1,9 @@
 // SPDX-FileCopyrightText: Copyright 2025 Dmitry Marakasov <amdmi3@amdmi3.ru>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+pub mod normalization;
+
+use std::borrow::Cow;
 use std::collections::HashMap;
 
 use bitflags::bitflags;
@@ -105,6 +108,15 @@ bitflags! {
         const DisplayName     = 1 << 3;
         const ProjectNameSeed = 1 << 4;
     }
+}
+
+#[derive(thiserror::Error, Debug)]
+pub enum PackageMakerError {
+    #[error("invalid value passed for `{field}`: {error}")]
+    InvalidFieldValue {
+        field: &'static str,
+        error: normalization::NormalizationError,
+    },
 }
 
 impl PackageMaker {
@@ -255,33 +267,46 @@ impl PackageMaker {
         self
     }
 
-    pub fn add_link(&mut self, link_type: LinkType, url: impl Into<String>) -> &mut Self {
-        let url: String = url.into();
+    pub fn add_link<'a>(
+        &mut self,
+        link_type: LinkType,
+        url: impl Into<Cow<'a, str>>,
+    ) -> Result<&mut Self, PackageMakerError> {
+        let url = url.into();
         if let Some((url, fragment)) = url.split_once('#') {
             self.links.push(Link {
                 r#type: link_type,
-                url: url.to_owned(),
+                url: normalization::normalize_url(url.into()).map_err(|error| {
+                    PackageMakerError::InvalidFieldValue {
+                        field: "link",
+                        error,
+                    }
+                })?,
                 fragment: Some(fragment.to_owned()),
             });
         } else {
             self.links.push(Link {
                 r#type: link_type,
-                url,
+                url: normalization::normalize_url(url).map_err(|error| {
+                    PackageMakerError::InvalidFieldValue {
+                        field: "link",
+                        error,
+                    }
+                })?,
                 fragment: None,
             });
         }
-        self
+        Ok(self)
     }
 
-    pub fn add_links(
+    pub fn add_links<'a>(
         &mut self,
         link_type: LinkType,
-        urls: impl IntoIterator<Item = impl Into<String>>,
-    ) -> &mut Self {
-        urls.into_iter().for_each(|url| {
-            self.add_link(link_type, url);
-        });
-        self
+        urls: impl IntoIterator<Item = impl Into<Cow<'a, str>>>,
+    ) -> Result<&mut Self, PackageMakerError> {
+        urls.into_iter()
+            .try_for_each(|url| self.add_link(link_type, url).map(|_| ()))?;
+        Ok(self)
     }
 
     pub fn set_extra_field_one(&mut self, name: &str, value: impl Into<String>) {
@@ -694,7 +719,8 @@ mod tests {
     #[test]
     fn test_add_link_no_fragment() {
         let mut pkg = PackageMaker::default();
-        pkg.add_link(LinkType::UpstreamHomepage, "https://example.com/");
+        pkg.add_link(LinkType::UpstreamHomepage, "https://example.com/")
+            .unwrap();
         let package = finalize_test_package(pkg);
         assert_eq!(
             package.links,
@@ -709,7 +735,8 @@ mod tests {
     #[test]
     fn test_add_link_with_fragment() {
         let mut pkg = PackageMaker::default();
-        pkg.add_link(LinkType::UpstreamHomepage, "https://example.com/foo#frag");
+        pkg.add_link(LinkType::UpstreamHomepage, "https://example.com/foo#frag")
+            .unwrap();
         let package = finalize_test_package(pkg);
         assert_eq!(
             package.links,
@@ -719,6 +746,15 @@ mod tests {
                 fragment: Some("frag".to_string()),
             }],
         );
+    }
+
+    #[test]
+    fn test_add_link_normalization() {
+        let mut pkg = PackageMaker::default();
+        pkg.add_link(LinkType::UpstreamHomepage, "HTTPS://EXAMPLE.COM/FooBar")
+            .unwrap();
+        let package = finalize_test_package(pkg);
+        assert_eq!(package.links[0].url, "https://example.com/FooBar");
     }
 
     #[test]

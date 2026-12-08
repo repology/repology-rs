@@ -72,7 +72,7 @@ impl StalIxParser {
             pkg.add_maintainers(extract_maintainers(maintainer));
         }
         for url in &pkgdata.upstream_urls {
-            pkg.add_link(LinkType::UpstreamDownload, url);
+            pkg.add_link(LinkType::UpstreamDownload, url)?;
         }
 
         Ok(process(pkg)?)

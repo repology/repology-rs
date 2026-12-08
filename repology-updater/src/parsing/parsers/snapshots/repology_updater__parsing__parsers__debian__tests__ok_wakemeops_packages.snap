@@ -15,7 +15,7 @@ expression: res.unwrap()
         links: [
             Link {
                 type: UpstreamHomepage,
-                url: "https://atlasgo.io",
+                url: "https://atlasgo.io/",
                 fragment: None,
             },
         ],
