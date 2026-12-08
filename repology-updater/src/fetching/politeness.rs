@@ -29,7 +29,7 @@ impl Default for FetchPoliteness {
 impl FetchPoliteness {
     #[cfg_attr(
         not(test),
-        expect(unused, reason = "will be configurable when we have config")
+        expect(dead_code, reason = "will be configurable when we have config")
     )]
     pub fn new(delay: Duration) -> Self {
         Self {

@@ -363,7 +363,7 @@ impl Ruleset {
         Ok(Self { rules })
     }
 
-    #[expect(unused)]
+    #[expect(dead_code)]
     pub fn to_yaml(&self) -> anyhow::Result<String> {
         let mut out = String::new();
         for rule in &self.rules {

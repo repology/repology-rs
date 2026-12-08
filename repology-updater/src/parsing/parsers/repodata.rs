@@ -17,10 +17,8 @@ use crate::parsing::utils::maintainers::extract_maintainers;
 use crate::parsing::utils::nevra::{Nevra, merge_evr};
 use crate::parsing::utils::rpm::normalize_rpm_version;
 
-#[allow(unused, reason = "not all data fields must be used")]
+#[allow(dead_code, reason = "not all data fields must be used")]
 mod data {
-    use std::collections::HashMap;
-
     use serde::Deserialize;
 
     #[derive(Deserialize)]

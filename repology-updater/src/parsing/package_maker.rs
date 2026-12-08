@@ -253,10 +253,6 @@ impl PackageMaker {
         self
     }
 
-    #[cfg_attr(
-        not(test),
-        expect(unused, reason = "will be used in parsers which are not there yet")
-    )]
     pub fn add_licenses(
         &mut self,
         licenses: impl IntoIterator<Item = impl Into<String>>,
@@ -339,7 +335,6 @@ impl PackageMaker {
 
     // TODO: Switch these to plain tracing logging, which is captured
     // during package parsing with tracing::subscriber::with_default
-    #[expect(unused, reason = "not used in any parsers yet")]
     pub fn log_info(&mut self, message: impl Into<String>) -> &mut Self {
         self.log_lines.push(LogLine {
             severity: LogSeverity::Notice,
@@ -348,7 +343,6 @@ impl PackageMaker {
         self
     }
 
-    #[expect(unused, reason = "not used in any parsers yet")]
     pub fn log_warn(&mut self, message: impl Into<String>) -> &mut Self {
         self.log_lines.push(LogLine {
             severity: LogSeverity::Warning,
@@ -357,7 +351,6 @@ impl PackageMaker {
         self
     }
 
-    #[expect(unused, reason = "not used in any parsers yet")]
     pub fn log_error(&mut self, message: impl Into<String>) -> &mut Self {
         self.log_lines.push(LogLine {
             severity: LogSeverity::Error,
@@ -366,10 +359,6 @@ impl PackageMaker {
         self
     }
 
-    #[cfg_attr(
-        not(test),
-        expect(unused, reason = "will be used in parsers which are not there yet")
-    )]
     pub fn clear_flags(&mut self, flags: PackageFlags) -> &mut Self {
         self.flags &= !flags;
         self

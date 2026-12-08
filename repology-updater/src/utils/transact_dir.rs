@@ -3,7 +3,7 @@
 
 // this may be extracted into separate crate someday,
 // there are parts of public API not used in Repology
-#![allow(unused)]
+#![allow(dead_code)]
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};

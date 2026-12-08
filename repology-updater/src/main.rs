@@ -13,6 +13,10 @@
 #![feature(trait_alias)]
 #![feature(const_default)]
 #![feature(try_blocks)]
+#![allow(
+    dead_code,
+    reason = "contains code for future use by things not yet moved from python implementation"
+)]
 
 mod commands;
 mod fetching;

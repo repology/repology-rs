@@ -46,7 +46,6 @@ const impl Default for VersionStripper {
     }
 }
 
-#[allow(unused, reason = "may be used in future parsers")]
 impl VersionStripper {
     const fn push(mut self, strip: Strip) -> Self {
         assert!(self.len < MAX_STRIPS, "too many version strips");
