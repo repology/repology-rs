@@ -181,12 +181,21 @@ mod tests {
     #[test]
     fn test_normalize_url_errors() {
         assert_matches!(
+            normalize_url("  example.com  ".into()).unwrap_err(),
+            NormalizationError::NotTrimmed
+        );
+        assert_matches!(
             normalize_url("example.com".into()).unwrap_err(),
             NormalizationError::UrlWithoutSchema
         );
         assert_matches!(
             normalize_url("finger://example.com".into()).unwrap_err(),
             NormalizationError::UrlUnsupportedSchema
+        );
+        assert_matches!(
+            normalize_url(format!("https://example.com{}", "/foobar".repeat(300)).into())
+                .unwrap_err(),
+            NormalizationError::UrlTooLong
         );
     }
 
