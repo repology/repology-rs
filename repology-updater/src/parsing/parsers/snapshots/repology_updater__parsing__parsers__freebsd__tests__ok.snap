@@ -4,6 +4,27 @@ expression: res.unwrap()
 ---
 [
     Package {
+        srcname: "devel/freebsd-sysroot",
+        binname: "amd64-freebsd-sysroot",
+        trackname: "devel/freebsd-sysroot",
+        visiblename: "devel/freebsd-sysroot",
+        projectname_seed: "amd64-freebsd-sysroot",
+        rawversion: "a2026.06.30",
+        maintainers: [
+            "rust@freebsd.org",
+        ],
+        category: "devel",
+        summary: "FreeBSD 14.4-RELEASE amd64 sysroot",
+        links: [
+            Link {
+                type: UpstreamHomepage,
+                url: "https://www.freebsd.org/",
+                fragment: None,
+            },
+        ],
+        version: "a2026.06.30",
+    },
+    Package {
         srcname: "arabic/aspell",
         binname: "ar-aspell",
         trackname: "arabic/aspell",
@@ -23,5 +44,26 @@ expression: res.unwrap()
             },
         ],
         version: "1.2.0",
+    },
+    Package {
+        srcname: "net/yate",
+        binname: "yate",
+        trackname: "net/yate",
+        visiblename: "net/yate",
+        projectname_seed: "yate",
+        rawversion: "6.4.1_1",
+        maintainers: [
+            "ports@freebsd.org",
+        ],
+        category: "net",
+        summary: "Yet Another Telephony Engine",
+        links: [
+            Link {
+                type: UpstreamHomepage,
+                url: "http://yate.ro/",
+                fragment: None,
+            },
+        ],
+        version: "6.4.1",
     },
 ]
