@@ -105,6 +105,7 @@ mod data {
 pub struct RepodataParserOptions {
     pub allow_src: bool = true,
     pub allow_bin: bool = true,
+    #[serde(rename = "vertags")]  // compatibility shim
     pub disttags: Vec<String> = vec![],
     pub binnames_from_provides: bool = true,
 }

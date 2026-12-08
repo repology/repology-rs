@@ -286,7 +286,7 @@ mod tests {
     fn test_source_spec_error_bad_param() {
         insta::assert_snapshot!(
             source_construct_error(json!({"class": "RepodataParser", "no_such_param": true})),
-            @"failed to parse source `foo`: failed to spawn parser: unknown field `no_such_param`, expected one of `allow_src`, `allow_bin`, `disttags`, `binnames_from_provides`"
+            @"failed to parse source `foo`: failed to spawn parser: unknown field `no_such_param`, expected one of `allow_src`, `allow_bin`, `vertags`, `binnames_from_provides`"
         );
     }
 }
