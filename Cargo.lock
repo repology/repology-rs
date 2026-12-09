@@ -3071,6 +3071,7 @@ dependencies = [
  "futures-util",
  "indoc",
  "insta",
+ "itertools 0.15.0",
  "libversion",
  "mockito",
  "paste",

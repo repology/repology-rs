@@ -66,9 +66,9 @@ impl TinCanParser {
                 | NameType::TrackName
                 | NameType::DisplayName
                 | NameType::ProjectNameSeed,
-        );
-        pkg.set_version(pkgdata.meta.version);
-        pkg.add_maintainers(extract_maintainers(&pkgdata.meta.maintainer));
+        )?;
+        pkg.set_version(pkgdata.meta.version)?;
+        pkg.add_maintainers(extract_maintainers(&pkgdata.meta.maintainer))?;
 
         let mut patches = vec![];
         for source in &pkgdata.meta.sources {

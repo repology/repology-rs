@@ -89,14 +89,14 @@ impl DebianParserBase {
                         | NameType::TrackName
                         | NameType::DisplayName
                         | NameType::ProjectNameSeed,
-                );
+                )?;
                 pkg.add_binnames(
                     pkgdata
                         .get("Binary")
                         .map(|s| s.as_str())
                         .unwrap_or_default()
                         .split(", "),
-                );
+                )?;
             }
             ParserVariant::WakeMeOpsPackages => {
                 if pkgdata.contains_key("Source") || pkgdata.contains_key("Binary") {
@@ -112,7 +112,7 @@ impl DebianParserBase {
                         | NameType::TrackName
                         | NameType::DisplayName
                         | NameType::ProjectNameSeed,
-                );
+                )?;
             }
             ParserVariant::OpenWrtPackages => {
                 let source = pkgdata
@@ -124,24 +124,22 @@ impl DebianParserBase {
 
                 let pkgpath: Vec<&str> = source.split("/").collect();
 
-                pkg.set_names(package, NameType::BinName | NameType::DisplayName);
+                pkg.set_names(package, NameType::BinName | NameType::DisplayName)?;
                 pkg.set_names(
                     *pkgpath
                         .last()
                         .expect("split always returns at least one component"),
                     NameType::ProjectNameSeed,
-                );
-                pkgdata.get("Architecture").inspect(|v| {
-                    pkg.set_arch(*v);
-                });
+                )?;
+                if let Some(arch) = pkgdata.get("Architecture") {
+                    pkg.set_arch(arch)?;
+                }
                 if let Some(url) = pkgdata.get("URL") {
                     pkg.add_link(LinkType::UpstreamHomepage, url)?;
                 }
                 #[cfg(not(feature = "legacy-compatibility"))]
-                {
-                    pkgdata.get("License").inspect(|v| {
-                        pkg.add_license(*v);
-                    });
+                if let Some(license) = pkgdata.get("License") {
+                    pkg.add_license(license)?;
                 }
                 pkg.set_extra_field_one(
                     "path",
@@ -157,7 +155,7 @@ impl DebianParserBase {
                     if cpe_components.len() < 4 {
                         bail!("unable to parse CPE-ID ({cpe_id})");
                     }
-                    pkg.set_cpe(cpe_components[2], cpe_components[3]);
+                    pkg.set_cpe(cpe_components[2], cpe_components[3])?;
                 }
 
                 if pkgpath[2] == "lang" && pkgpath[3] == "python" {
@@ -181,18 +179,18 @@ impl DebianParserBase {
             .ok_or_else(|| anyhow!("missing required field Version"))?;
         let (normalized_version, flags) = self.version_normalizer.normalize(version);
 
-        pkg.set_version_with_raw(normalized_version, version);
+        pkg.set_version_with_raw(normalized_version, version)?;
         pkg.set_flags(flags);
 
-        pkgdata.get("Maintainer").inspect(|v| {
-            pkg.add_maintainers(extract_maintainers(v));
-        });
-        pkgdata.get("Uploaders").inspect(|v| {
-            pkg.add_maintainers(extract_maintainers(v));
-        });
-        pkgdata.get("Section").inspect(|v| {
-            pkg.add_category(*v);
-        });
+        if let Some(maintainer) = pkgdata.get("Maintainer") {
+            pkg.add_maintainers(extract_maintainers(maintainer))?;
+        }
+        if let Some(uploaders) = pkgdata.get("Uploaders") {
+            pkg.add_maintainers(extract_maintainers(uploaders))?;
+        }
+        if let Some(section) = pkgdata.get("Section") {
+            pkg.add_category(section)?;
+        }
         if let Some(homepage) = pkgdata.get("Homepage") {
             pkg.add_link(LinkType::UpstreamHomepage, homepage)?;
         }

@@ -4,5 +4,8 @@ expression: res.unwrap_err()
 ---
 Error {
     context: "on line 1",
-    source: EmptyVersion,
+    source: InvalidFieldValue {
+        field: "version",
+        error: Empty,
+    },
 }

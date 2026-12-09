@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use repology_common::{LinkType, PackageFlags, PackageStatus};
 
-#[derive(Debug, PartialEq, Eq, Clone, Serialize, Deserialize)]
+#[derive(Debug, PartialEq, Hash, Eq, Clone, Serialize, Deserialize)]
 pub struct Link {
     pub r#type: LinkType,
     pub url: String,

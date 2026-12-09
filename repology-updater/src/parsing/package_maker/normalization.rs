@@ -8,23 +8,30 @@ pub enum NormalizationError {
     // TODO: Add string args
     #[error("URL without schema")]
     UrlWithoutSchema,
-    #[error("unsupported schema")]
+    #[error("unsupported URL schema")]
     UrlUnsupportedSchema,
     #[error("URL is too long")]
     UrlTooLong,
-    #[error("value contains leading or trailing whitespace")]
+    #[error("has leading or trailing whitespace")]
     NotTrimmed,
-    #[error("value is an empty string")]
+    #[error("empty string")]
     Empty,
+    #[error("contains newlines")]
+    ContainsNewlines,
 }
 
 pub fn normalize_string(input: Cow<'_, str>) -> Result<Cow<'_, str>, NormalizationError> {
-    // XXX: while python impl did normalize the string here
+    // XXX: while python impl did normalize the string here, we just check
+    // for sanity as a baseline; will only inplement normalization if it's
+    // actually needed
     if input.trim().len() != input.len() {
         return Err(NormalizationError::NotTrimmed);
     }
     if input.is_empty() {
         return Err(NormalizationError::Empty);
+    }
+    if input.as_ref().bytes().any(|c| c == b'\n' || c == b'\r') {
+        return Err(NormalizationError::ContainsNewlines);
     }
     Ok(input)
 }
@@ -151,6 +158,10 @@ mod tests {
         assert_matches!(
             normalize_string("".into()).unwrap_err(),
             NormalizationError::Empty
+        );
+        assert_matches!(
+            normalize_string("foo\nbar".into()).unwrap_err(),
+            NormalizationError::ContainsNewlines
         );
     }
 

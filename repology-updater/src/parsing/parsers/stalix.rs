@@ -54,20 +54,20 @@ impl StalIxParser {
         pkg.set_names(
             pkgdata.ix_pkg_full_name,
             NameType::SrcName | NameType::TrackName,
-        );
+        )?;
         pkg.set_names(
             pkgdata.ix_pkg_name,
             NameType::BinName | NameType::DisplayName,
-        );
+        )?;
         pkg.set_names(
             format!("{prefix}{}", pkgdata.pkg_name),
             NameType::ProjectNameSeed,
-        );
+        )?;
 
-        pkg.set_version(pkgdata.pkg_ver);
-        pkg.add_category(pkgdata.category);
+        pkg.set_version(pkgdata.pkg_ver)?;
+        pkg.add_category(pkgdata.category)?;
         for maintainer in &pkgdata.maintainers {
-            pkg.add_maintainers(extract_maintainers(maintainer));
+            pkg.add_maintainers(extract_maintainers(maintainer))?;
         }
         for url in &pkgdata.upstream_urls {
             pkg.add_link(LinkType::UpstreamDownload, url)?;

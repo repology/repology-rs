@@ -220,9 +220,9 @@ impl RepodataParser {
                     | NameType::TrackName
                     | NameType::DisplayName
                     | NameType::ProjectNameSeed,
-            );
+            )?;
         } else {
-            pkg.set_names(pkgdata.name, NameType::BinName | NameType::DisplayName);
+            pkg.set_names(pkgdata.name, NameType::BinName | NameType::DisplayName)?;
             pkg.set_names(
                 Nevra::parse(
                     &pkgdata
@@ -232,7 +232,7 @@ impl RepodataParser {
                 )?
                 .name,
                 NameType::SrcName | NameType::TrackName | NameType::ProjectNameSeed,
-            );
+            )?;
         }
 
         let (normalized_version, flags) = normalize_rpm_version(
@@ -246,15 +246,15 @@ impl RepodataParser {
             &pkgdata.version.rel,
         );
 
-        pkg.set_version_with_raw(normalized_version, raw_version);
+        pkg.set_version_with_raw(normalized_version, raw_version)?;
         pkg.set_flags(flags);
 
-        pkg.set_summary(pkgdata.summary);
+        pkg.set_summary(pkgdata.summary)?;
         pkg.add_link(LinkType::UpstreamHomepage, pkgdata.url)?;
-        pkg.add_category(pkgdata.format.group);
-        pkg.add_license(pkgdata.format.license);
-        pkg.set_arch(pkgdata.arch);
-        pkg.add_maintainers(extract_maintainers(&pkgdata.packager));
+        pkg.add_category(pkgdata.format.group)?;
+        pkg.add_license(pkgdata.format.license)?;
+        pkg.set_arch(pkgdata.arch)?;
+        pkg.add_maintainers(extract_maintainers(&pkgdata.packager))?;
 
         if is_src {
             // Provides can contain all kinds of garbage apart from binary packages,
@@ -281,7 +281,7 @@ impl RepodataParser {
                     statistics.push_skipped_provides_with_parentheses(provides.name);
                     continue;
                 }
-                pkg.add_binname(provides.name);
+                pkg.add_binname(provides.name)?;
             }
         }
 

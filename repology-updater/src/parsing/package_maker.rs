@@ -7,6 +7,7 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 
 use bitflags::bitflags;
+use itertools::Itertools;
 use serde::Serialize;
 
 use repology_common::{LinkType, PackageFlags};
@@ -14,6 +15,8 @@ use repology_common::{LinkType, PackageFlags};
 use crate::package::{ExtraField, Link, ParsedPackage};
 use crate::parsing::error::PackageParsingError;
 use crate::parsing::utils::version::VersionStripper;
+
+const MAX_SUMMARY_LENGTH: usize = 1024;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
@@ -117,150 +120,207 @@ pub enum PackageMakerError {
         field: &'static str,
         error: normalization::NormalizationError,
     },
+    #[error("field `{field}` too long")]
+    FieldTooLong { field: &'static str },
+}
+
+trait InField<T> {
+    fn in_field(self, field: &'static str) -> Result<T, PackageMakerError>;
+}
+
+impl<T> InField<T> for Result<T, normalization::NormalizationError> {
+    fn in_field(self, field: &'static str) -> Result<T, PackageMakerError> {
+        self.map_err(|error| PackageMakerError::InvalidFieldValue { field, error })
+    }
 }
 
 impl PackageMaker {
-    pub fn set_names(&mut self, name: impl Into<String>, name_types: NameType) -> &mut Self {
-        // TODO: strip, forbid newlines
-        let name = name.into();
-        if name_types.contains(NameType::SrcName) {
-            if self.srcname.is_some() {
-                panic!("SrcName set twice");
+    pub fn set_names<'a>(
+        &mut self,
+        name: impl Into<Cow<'a, str>>,
+        name_types: NameType,
+    ) -> Result<&mut Self, PackageMakerError> {
+        let mut name = Some(
+            normalization::normalize_string(name.into())
+                .in_field("name")?
+                .into_owned(),
+        );
+        let mut num_clones = name_types.bits().count_ones();
+        let mut clone_name = move || {
+            // when N copies are needed, this clones N-1 times
+            num_clones -= 1;
+            if num_clones > 0 {
+                name.as_ref()
+                    .expect("name already consumed: clone count mismatch")
+                    .clone()
+            } else {
+                name.take()
+                    .expect("name already consumed: clone count mismatch")
             }
-            self.srcname = Some(name.clone());
+        };
+        if name_types.contains(NameType::SrcName) {
+            self.srcname = Some(clone_name());
         }
         if name_types.contains(NameType::BinName) {
-            if self.binname.is_some() {
-                panic!("BinName set twice");
-            }
-            self.binname = Some(name.clone());
+            self.binname = Some(clone_name());
         }
         if name_types.contains(NameType::TrackName) {
-            if self.trackname.is_some() {
-                panic!("TrackName set twice");
-            }
-            self.trackname = Some(name.clone());
+            self.trackname = Some(clone_name());
         }
         if name_types.contains(NameType::DisplayName) {
-            if self.visiblename.is_some() {
-                panic!("DisplayName set twice");
-            }
-            self.visiblename = Some(name.clone());
+            self.visiblename = Some(clone_name());
         }
         if name_types.contains(NameType::ProjectNameSeed) {
-            if self.projectname_seed.is_some() {
-                panic!("ProjectNameSeed set twice");
-            }
-            self.projectname_seed = Some(name);
+            self.projectname_seed = Some(clone_name());
         }
-        self
+        Ok(self)
     }
 
-    pub fn add_binname(&mut self, binname: impl Into<String>) -> &mut Self {
-        self.binnames.push(binname.into());
-        self
-    }
-
-    pub fn add_binnames(
+    pub fn add_binname<'a>(
         &mut self,
-        binnames: impl IntoIterator<Item = impl Into<String>>,
-    ) -> &mut Self {
-        binnames.into_iter().for_each(|binname| {
-            self.add_binname(binname);
-        });
-        self
+        binname: impl Into<Cow<'a, str>>,
+    ) -> Result<&mut Self, PackageMakerError> {
+        self.binnames.push(
+            normalization::normalize_string(binname.into())
+                .in_field("binnames")?
+                .into_owned(),
+        );
+        Ok(self)
     }
 
-    pub fn set_version(&mut self, version: impl Into<String>) -> &mut Self {
-        // TODO: strip, forbid newlines
-        let version = version.into();
+    pub fn add_binnames<'a>(
+        &mut self,
+        binnames: impl IntoIterator<Item = impl Into<Cow<'a, str>>>,
+    ) -> Result<&mut Self, PackageMakerError> {
+        for binname in binnames.into_iter() {
+            self.add_binname(binname)?;
+        }
+        Ok(self)
+    }
+
+    pub fn set_version<'a>(
+        &mut self,
+        version: impl Into<Cow<'a, str>>,
+    ) -> Result<&mut Self, PackageMakerError> {
+        let version = normalization::normalize_string(version.into())
+            .in_field("version")?
+            .into_owned();
         self.rawversion = Some(version.clone());
         self.version = Some(version);
-        self
+        Ok(self)
     }
 
-    pub fn set_version_with_raw(
+    pub fn set_version_with_raw<'a>(
         &mut self,
-        version: impl Into<String>,
-        raw_version: impl Into<String>,
-    ) -> &mut Self {
-        // TODO: strip, forbid newlines
-        let version = version.into();
-        self.rawversion = Some(raw_version.into());
-        self.version = Some(version);
-        self
+        version: impl Into<Cow<'a, str>>,
+        raw_version: impl Into<Cow<'a, str>>,
+    ) -> Result<&mut Self, PackageMakerError> {
+        self.rawversion = Some(
+            normalization::normalize_string(raw_version.into())
+                .in_field("raw_version")?
+                .into_owned(),
+        );
+        self.version = Some(
+            normalization::normalize_string(version.into())
+                .in_field("version")?
+                .into_owned(),
+        );
+        Ok(self)
     }
 
-    pub fn set_version_stripped(
+    pub fn set_version_stripped<'a>(
         &mut self,
-        version: impl Into<String>,
+        version: impl Into<Cow<'a, str>>,
         stripper: &VersionStripper,
-    ) -> &mut Self {
-        // TODO: strip, forbid newlines
-        let version = version.into();
+    ) -> Result<&mut Self, PackageMakerError> {
+        let version = normalization::normalize_string(version.into())
+            .in_field("version")?
+            .into_owned();
         let stripped = stripper.apply(&version).to_string();
         self.rawversion = Some(version);
         self.version = Some(stripped);
-        self
+        Ok(self)
     }
 
-    pub fn set_summary(&mut self, summary: impl Into<String>) -> &mut Self {
-        // TODO: strip, limit length
-        self.summary = Some(summary.into());
-        self
-    }
-
-    pub fn add_maintainer(&mut self, maintainer: impl Into<String>) -> &mut Self {
-        // TODO: strip, forbid newlines, lowercase, unicalize
-        self.maintainers.push(maintainer.into());
-        self
-    }
-
-    pub fn add_maintainers(
+    pub fn set_summary<'a>(
         &mut self,
-        maintainers: impl IntoIterator<Item = impl Into<String>>,
-    ) -> &mut Self {
-        maintainers.into_iter().for_each(|maintainer| {
-            self.add_maintainer(maintainer);
-        });
-        self
-    }
-
-    pub fn add_category(&mut self, category: impl Into<String>) -> &mut Self {
-        // TODO: allow multiple categories
-        // TODO: strip, forbid newlines
-        // TODO: unicalize
-        if self.category.is_none() {
-            self.category = Some(category.into());
+        summary: impl Into<Cow<'a, str>>,
+    ) -> Result<&mut Self, PackageMakerError> {
+        let summary = normalization::normalize_string(summary.into())
+            .in_field("summary")?
+            .into_owned();
+        if summary.len() > MAX_SUMMARY_LENGTH {
+            return Err(PackageMakerError::FieldTooLong { field: "summary" });
         }
-        self
+        self.summary = Some(summary);
+        Ok(self)
     }
 
-    pub fn add_categories(
+    pub fn add_maintainer<'a>(
         &mut self,
-        categories: impl IntoIterator<Item = impl Into<String>>,
-    ) -> &mut Self {
-        categories.into_iter().for_each(|category| {
-            self.add_category(category);
-        });
-        self
+        maintainer: impl Into<Cow<'a, str>>,
+    ) -> Result<&mut Self, PackageMakerError> {
+        let maintainer = normalization::lowercase_string(
+            normalization::normalize_string(maintainer.into()).in_field("maintainer")?,
+        )
+        .into_owned();
+        self.maintainers.push(maintainer);
+        Ok(self)
     }
 
-    pub fn add_license(&mut self, license: impl Into<String>) -> &mut Self {
-        // TODO: strip, forbid newlines
-        // TODO: unicalize
-        self.licenses.push(license.into());
-        self
-    }
-
-    pub fn add_licenses(
+    pub fn add_maintainers<'a>(
         &mut self,
-        licenses: impl IntoIterator<Item = impl Into<String>>,
-    ) -> &mut Self {
-        licenses.into_iter().for_each(|license| {
-            self.add_license(license);
-        });
-        self
+        maintainers: impl IntoIterator<Item = impl Into<Cow<'a, str>>>,
+    ) -> Result<&mut Self, PackageMakerError> {
+        for maintainer in maintainers.into_iter() {
+            self.add_maintainer(maintainer)?;
+        }
+        Ok(self)
+    }
+
+    pub fn add_category<'a>(
+        &mut self,
+        category: impl Into<Cow<'a, str>>,
+    ) -> Result<&mut Self, PackageMakerError> {
+        // TODO: allow multiple categories with unicalization
+        if self.category.is_none() {
+            let category = normalization::normalize_string(category.into())
+                .in_field("category")?
+                .into_owned();
+            self.category = Some(category);
+        }
+        Ok(self)
+    }
+
+    pub fn add_categories<'a>(
+        &mut self,
+        categories: impl IntoIterator<Item = impl Into<Cow<'a, str>>>,
+    ) -> Result<&mut Self, PackageMakerError> {
+        for category in categories.into_iter() {
+            self.add_category(category)?;
+        }
+        Ok(self)
+    }
+
+    pub fn add_license<'a>(
+        &mut self,
+        license: impl Into<Cow<'a, str>>,
+    ) -> Result<&mut Self, PackageMakerError> {
+        let license = normalization::normalize_string(license.into())
+            .in_field("license")?
+            .into_owned();
+        self.licenses.push(license);
+        Ok(self)
+    }
+
+    pub fn add_licenses<'a>(
+        &mut self,
+        licenses: impl IntoIterator<Item = impl Into<Cow<'a, str>>>,
+    ) -> Result<&mut Self, PackageMakerError> {
+        for license in licenses.into_iter() {
+            self.add_license(license)?;
+        }
+        Ok(self)
     }
 
     pub fn add_link<'a>(
@@ -272,23 +332,13 @@ impl PackageMaker {
         if let Some((url, fragment)) = url.split_once('#') {
             self.links.push(Link {
                 r#type: link_type,
-                url: normalization::normalize_url(url.into()).map_err(|error| {
-                    PackageMakerError::InvalidFieldValue {
-                        field: "link",
-                        error,
-                    }
-                })?,
+                url: normalization::normalize_url(url.into()).in_field("link")?,
                 fragment: Some(fragment.to_owned()),
             });
         } else {
             self.links.push(Link {
                 r#type: link_type,
-                url: normalization::normalize_url(url).map_err(|error| {
-                    PackageMakerError::InvalidFieldValue {
-                        field: "link",
-                        error,
-                    }
-                })?,
+                url: normalization::normalize_url(url).in_field("link")?,
                 fragment: None,
             });
         }
@@ -300,32 +350,40 @@ impl PackageMaker {
         link_type: LinkType,
         urls: impl IntoIterator<Item = impl Into<Cow<'a, str>>>,
     ) -> Result<&mut Self, PackageMakerError> {
-        urls.into_iter()
-            .try_for_each(|url| self.add_link(link_type, url).map(|_| ()))?;
+        for url in urls {
+            self.add_link(link_type, url)?;
+        }
         Ok(self)
     }
 
-    pub fn set_extra_field_one(&mut self, name: &str, value: impl Into<String>) {
+    pub fn set_extra_field_one(&mut self, name: &str, value: impl Into<String>) -> &mut Self {
         self.extrafields
             .insert(name.to_string(), ExtraField::OneValue(value.into()));
+        self
     }
 
     pub fn set_extra_field_many(
         &mut self,
         name: &str,
         values: impl IntoIterator<Item = impl Into<String>>,
-    ) {
+    ) -> &mut Self {
         let vec: Vec<_> = values.into_iter().map(|v| v.into()).collect();
         if !vec.is_empty() {
             self.extrafields
                 .insert(name.to_string(), ExtraField::ManyValues(vec));
         }
+        self
     }
 
-    pub fn set_arch(&mut self, arch: impl Into<String>) -> &mut Self {
-        // TODO: strip, limit length
-        self.arch = Some(arch.into());
-        self
+    pub fn set_arch<'a>(
+        &mut self,
+        arch: impl Into<Cow<'a, str>>,
+    ) -> Result<&mut Self, PackageMakerError> {
+        let arch = normalization::normalize_string(arch.into())
+            .in_field("arch")?
+            .into_owned();
+        self.arch = Some(arch);
+        Ok(self)
     }
 
     pub fn set_flags(&mut self, flags: PackageFlags) -> &mut Self {
@@ -364,10 +422,22 @@ impl PackageMaker {
         self
     }
 
-    pub fn set_cpe(&mut self, vendor: impl Into<String>, product: impl Into<String>) -> &mut Self {
-        self.cpe_vendor = Some(vendor.into());
-        self.cpe_product = Some(product.into());
-        self
+    pub fn set_cpe<'a>(
+        &mut self,
+        vendor: impl Into<Cow<'a, str>>,
+        product: impl Into<Cow<'a, str>>,
+    ) -> Result<&mut Self, PackageMakerError> {
+        self.cpe_vendor = Some(
+            normalization::normalize_string(vendor.into())
+                .in_field("cpe_vendor")?
+                .into_owned(),
+        );
+        self.cpe_product = Some(
+            normalization::normalize_string(product.into())
+                .in_field("cpe_product")?
+                .into_owned(),
+        );
+        Ok(self)
     }
 
     pub fn finalize(self) -> Result<ParsedPackage, PackageParsingError> {
@@ -415,10 +485,10 @@ impl PackageMaker {
 
             srcname: self.srcname,
             binname: self.binname,
-            binnames: self.binnames, //.map(|binnames| binnames.into_iter().unique().collect()),
+            binnames: self.binnames.into_iter().unique().collect(),
             trackname: self.trackname,
             visiblename,
-            projectname_seed: projectname_seed.clone(),
+            projectname_seed,
 
             rawversion: self
                 .rawversion
@@ -429,7 +499,7 @@ impl PackageMaker {
             maintainers: self.maintainers,
             category: self.category,
             summary: self.summary,
-            licenses: self.licenses,
+            licenses: self.licenses.into_iter().unique().collect(),
 
             extrafields: self.extrafields,
 
@@ -442,12 +512,12 @@ impl PackageMaker {
             cpe_target_hw: self.cpe_target_hw,
             cpe_other: self.cpe_other,
 
-            links: self.links,
+            links: self.links.into_iter().unique().collect(),
 
             version,
 
             flags: self.flags,
-            flavors: self.flavors,
+            flavors: self.flavors.into_iter().unique().collect(),
         })
     }
 }
@@ -457,55 +527,27 @@ impl PackageMaker {
 mod tests {
     use super::*;
 
-    #[test]
-    #[should_panic]
-    fn test_panic_double_srcname() {
+    fn make_test_package() -> PackageMaker {
         let mut pkg = PackageMaker::default();
-        pkg.set_names("foo", NameType::SrcName);
-        pkg.set_names("foo", NameType::SrcName);
-    }
-
-    #[test]
-    #[should_panic]
-    fn test_panic_double_binname() {
-        let mut pkg = PackageMaker::default();
-        pkg.set_names("foo", NameType::BinName);
-        pkg.set_names("foo", NameType::BinName);
-    }
-
-    #[test]
-    #[should_panic]
-    fn test_panic_double_trackname() {
-        let mut pkg = PackageMaker::default();
-        pkg.set_names("foo", NameType::TrackName);
-        pkg.set_names("foo", NameType::TrackName);
-    }
-
-    #[test]
-    #[should_panic]
-    fn test_panic_double_displayname() {
-        let mut pkg = PackageMaker::default();
-        pkg.set_names("foo", NameType::DisplayName);
-        pkg.set_names("foo", NameType::DisplayName);
-    }
-
-    #[test]
-    #[should_panic]
-    fn test_panic_double_projectname_seed() {
-        let mut pkg = PackageMaker::default();
-        pkg.set_names("foo", NameType::ProjectNameSeed);
-        pkg.set_names("foo", NameType::ProjectNameSeed);
+        // set mandatory fields
+        pkg.set_names(
+            "foobar",
+            NameType::DisplayName | NameType::ProjectNameSeed | NameType::SrcName,
+        )
+        .unwrap();
+        pkg.set_version("1.2.3").unwrap();
+        pkg
     }
 
     #[test]
     fn test_names() {
         let mut pkg = PackageMaker::default();
-        pkg.set_names("bin", NameType::BinName);
-        pkg.set_names("src", NameType::SrcName);
-        pkg.set_names("track", NameType::TrackName);
-        pkg.set_names("display", NameType::DisplayName);
-        pkg.set_names("project", NameType::ProjectNameSeed);
-        pkg.set_version("1.2.3");
+        pkg.set_names("bin", NameType::BinName).unwrap();
+        pkg.set_names("src", NameType::SrcName).unwrap();
+        pkg.set_names("track", NameType::TrackName).unwrap();
+        pkg.set_names("display", NameType::DisplayName).unwrap();
+        pkg.set_names("project", NameType::ProjectNameSeed).unwrap();
+        pkg.set_version("1.2.3").unwrap();
         let package = pkg.finalize().unwrap();
 
         assert_eq!(package.binname, Some("bin".to_string()));
@@ -518,8 +560,8 @@ mod tests {
     #[test]
     fn test_set_version() {
         let mut pkg = PackageMaker::default();
-        pkg.set_names("foobar", NameType::all());
-        pkg.set_version("1.2.3");
+        pkg.set_names("foobar", NameType::all()).unwrap();
+        pkg.set_version("1.2.3").unwrap();
         let package = pkg.finalize().unwrap();
 
         assert_eq!(package.version, "1.2.3".to_string());
@@ -529,8 +571,8 @@ mod tests {
     #[test]
     fn test_set_version_with_raw() {
         let mut pkg = PackageMaker::default();
-        pkg.set_names("foobar", NameType::all());
-        pkg.set_version_with_raw("1.2.3", "0:1.2.3-4");
+        pkg.set_names("foobar", NameType::all()).unwrap();
+        pkg.set_version_with_raw("1.2.3", "0:1.2.3-4").unwrap();
         let package = pkg.finalize().unwrap();
 
         assert_eq!(package.version, "1.2.3".to_string());
@@ -540,37 +582,27 @@ mod tests {
     #[test]
     fn test_set_version_striped() {
         let mut pkg = PackageMaker::default();
-        pkg.set_names("foobar", NameType::all());
+        pkg.set_names("foobar", NameType::all()).unwrap();
         pkg.set_version_stripped(
             "0:1.2.3-4",
             &VersionStripper::default().strip_left(":").strip_right("-"),
-        );
+        )
+        .unwrap();
         let package = pkg.finalize().unwrap();
 
         assert_eq!(package.version, "1.2.3".to_string());
         assert_eq!(package.rawversion, "0:1.2.3-4".to_string());
     }
 
-    fn finalize_test_package(mut pkg: PackageMaker) -> ParsedPackage {
-        // set mandatory fields
-        // XXX: provide in PackageMaker API and use here a way to
-        // check whether the field has been set before
-        pkg.set_names(
-            "foobar",
-            NameType::DisplayName | NameType::ProjectNameSeed | NameType::SrcName,
-        );
-        pkg.set_version("1.2.3");
-        pkg.finalize().unwrap()
-    }
-
     #[test]
     fn test_binname() {
-        let mut pkg = PackageMaker::default();
-        pkg.add_binname("A");
-        pkg.add_binname("B");
-        pkg.add_binnames(vec!["C".to_string(), "D".to_string()]);
+        let mut pkg = make_test_package();
+        pkg.add_binname("A").unwrap();
+        pkg.add_binname("B").unwrap();
+        pkg.add_binnames(vec!["C".to_string(), "D".to_string()])
+            .unwrap();
         assert_eq!(
-            finalize_test_package(pkg).binnames,
+            pkg.finalize().unwrap().binnames,
             vec![
                 "A".to_string(),
                 "B".to_string(),
@@ -581,12 +613,11 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "unicalization not implemented yet"]
     fn test_binname_uniq() {
-        let mut pkg = PackageMaker::default();
-        pkg.add_binname("A");
-        pkg.add_binname("A");
-        assert_eq!(finalize_test_package(pkg).binnames, vec!["A".to_string()]);
+        let mut pkg = make_test_package();
+        pkg.add_binname("A").unwrap();
+        pkg.add_binname("A").unwrap();
+        assert_eq!(pkg.finalize().unwrap().binnames, vec!["A".to_string()]);
     }
 
     #[test]
@@ -598,9 +629,10 @@ mod tests {
                 | NameType::ProjectNameSeed
                 | NameType::BinName
                 | NameType::SrcName,
-        );
-        pkg.add_binname("foo");
-        pkg.set_version("1.2.3");
+        )
+        .unwrap();
+        pkg.add_binname("foo").unwrap();
+        pkg.set_version("1.2.3").unwrap();
         assert_eq!(
             pkg.finalize(),
             Err(PackageParsingError::BinNameWithBinNames)
@@ -610,9 +642,10 @@ mod tests {
     #[test]
     fn test_err_binnames_without_srcname() {
         let mut pkg = PackageMaker::default();
-        pkg.set_names("foo", NameType::DisplayName | NameType::ProjectNameSeed);
-        pkg.add_binname("foo");
-        pkg.set_version("1.2.3");
+        pkg.set_names("foo", NameType::DisplayName | NameType::ProjectNameSeed)
+            .unwrap();
+        pkg.add_binname("foo").unwrap();
+        pkg.set_version("1.2.3").unwrap();
         assert_eq!(
             pkg.finalize(),
             Err(PackageParsingError::BinNamesWithoutSrcName)
@@ -621,17 +654,15 @@ mod tests {
 
     #[test]
     fn test_category() {
-        let mut pkg = PackageMaker::default();
-        pkg.add_category("Foo");
-        pkg.add_category("Bar");
-        pkg.add_categories(vec!["Baz".to_string(), "Quux".to_string()]);
-        assert_eq!(
-            finalize_test_package(pkg).category,
-            Some("Foo".to_string(),)
-        );
+        let mut pkg = make_test_package();
+        pkg.add_category("Foo").unwrap();
+        pkg.add_category("Bar").unwrap();
+        pkg.add_categories(vec!["Baz".to_string(), "Quux".to_string()])
+            .unwrap();
+        assert_eq!(pkg.finalize().unwrap().category, Some("Foo".to_string(),));
         /* TODO
         assert_eq!(
-            finalize_test_package(pkg).category,
+            pkg.finalize().unwrap().category,
             vec![
                 "Foo".to_string(),
                 "Bar".to_string(),
@@ -643,23 +674,21 @@ mod tests {
 
     #[test]
     fn test_category_uniq() {
-        let mut pkg = PackageMaker::default();
-        pkg.add_category("Foo");
-        pkg.add_category("Foo");
-        assert_eq!(
-            finalize_test_package(pkg).category,
-            Some("Foo".to_string(),)
-        );
+        let mut pkg = make_test_package();
+        pkg.add_category("Foo").unwrap();
+        pkg.add_category("Foo").unwrap();
+        assert_eq!(pkg.finalize().unwrap().category, Some("Foo".to_string(),));
     }
 
     #[test]
     fn test_license() {
-        let mut pkg = PackageMaker::default();
-        pkg.add_license("GPL2");
-        pkg.add_license("GPL3");
-        pkg.add_licenses(vec!["BSD2".to_string(), "BSD3".to_string()]);
+        let mut pkg = make_test_package();
+        pkg.add_license("GPL2").unwrap();
+        pkg.add_license("GPL3").unwrap();
+        pkg.add_licenses(vec!["BSD2".to_string(), "BSD3".to_string()])
+            .unwrap();
         assert_eq!(
-            finalize_test_package(pkg).licenses,
+            pkg.finalize().unwrap().licenses,
             vec![
                 "GPL2".to_string(),
                 "GPL3".to_string(),
@@ -670,23 +699,19 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "unicalization not implemented yet"]
     fn test_license_uniq() {
-        let mut pkg = PackageMaker::default();
-        pkg.add_license("GPL2");
-        pkg.add_license("GPL2");
-        assert_eq!(
-            finalize_test_package(pkg).licenses,
-            vec!["GPL2".to_string(),]
-        );
+        let mut pkg = make_test_package();
+        pkg.add_license("GPL2").unwrap();
+        pkg.add_license("GPL2").unwrap();
+        assert_eq!(pkg.finalize().unwrap().licenses, vec!["GPL2".to_string(),]);
     }
 
     #[test]
     fn test_set_extra_field_one() {
-        let mut pkg = PackageMaker::default();
+        let mut pkg = make_test_package();
         pkg.set_extra_field_one("foo", "bar1");
         pkg.set_extra_field_one("foo", "bar2");
-        let package = finalize_test_package(pkg);
+        let package = pkg.finalize().unwrap();
         assert_eq!(
             package.extrafields["foo"],
             ExtraField::OneValue("bar2".to_string())
@@ -695,10 +720,10 @@ mod tests {
 
     #[test]
     fn test_set_extra_field_many() {
-        let mut pkg = PackageMaker::default();
+        let mut pkg = make_test_package();
         pkg.set_extra_field_many("foo", ["bar1", "bar1"]);
         pkg.set_extra_field_many("foo", ["bar3", "bar4"]);
-        let package = finalize_test_package(pkg);
+        let package = pkg.finalize().unwrap();
         assert_eq!(
             package.extrafields["foo"],
             ExtraField::ManyValues(vec!["bar3".to_string(), "bar4".to_string()])
@@ -707,10 +732,10 @@ mod tests {
 
     #[test]
     fn test_add_link_no_fragment() {
-        let mut pkg = PackageMaker::default();
+        let mut pkg = make_test_package();
         pkg.add_link(LinkType::UpstreamHomepage, "https://example.com/")
             .unwrap();
-        let package = finalize_test_package(pkg);
+        let package = pkg.finalize().unwrap();
         assert_eq!(
             package.links,
             vec![Link {
@@ -723,10 +748,10 @@ mod tests {
 
     #[test]
     fn test_add_link_with_fragment() {
-        let mut pkg = PackageMaker::default();
+        let mut pkg = make_test_package();
         pkg.add_link(LinkType::UpstreamHomepage, "https://example.com/foo#frag")
             .unwrap();
-        let package = finalize_test_package(pkg);
+        let package = pkg.finalize().unwrap();
         assert_eq!(
             package.links,
             vec![Link {
@@ -739,42 +764,50 @@ mod tests {
 
     #[test]
     fn test_add_link_normalization() {
-        let mut pkg = PackageMaker::default();
+        let mut pkg = make_test_package();
         pkg.add_link(LinkType::UpstreamHomepage, "HTTPS://EXAMPLE.COM/FooBar")
             .unwrap();
-        let package = finalize_test_package(pkg);
+        let package = pkg.finalize().unwrap();
         assert_eq!(package.links[0].url, "https://example.com/FooBar");
     }
 
     #[test]
     fn test_arch() {
-        let mut pkg = PackageMaker::default();
-        pkg.set_arch("x86");
-        pkg.set_arch("x64_64");
-        assert_eq!(finalize_test_package(pkg).arch, Some("x64_64".into()));
+        let mut pkg = make_test_package();
+        pkg.set_arch("x86").unwrap();
+        pkg.set_arch("x64_64").unwrap();
+        assert_eq!(pkg.finalize().unwrap().arch, Some("x64_64".into()));
+    }
+
+    #[test]
+    fn test_arch_uniq() {
+        let mut pkg = make_test_package();
+        pkg.set_arch("x86").unwrap();
+        pkg.set_arch("x86").unwrap();
+        assert_eq!(pkg.finalize().unwrap().arch, Some("x86".into()));
     }
 
     #[test]
     fn test_flags() {
-        let mut pkg = PackageMaker::default();
+        let mut pkg = make_test_package();
         pkg.set_flags(PackageFlags::Incorrect | PackageFlags::Untrusted);
         assert_eq!(
-            finalize_test_package(pkg.clone()).flags,
+            pkg.clone().finalize().unwrap().flags,
             PackageFlags::Incorrect | PackageFlags::Untrusted
         );
         pkg.set_flags(PackageFlags::Devel);
         pkg.clear_flags(PackageFlags::Incorrect);
         assert_eq!(
-            finalize_test_package(pkg).flags,
+            pkg.finalize().unwrap().flags,
             PackageFlags::Devel | PackageFlags::Untrusted
         );
     }
 
     #[test]
     fn test_cpe() {
-        let mut pkg = PackageMaker::default();
-        pkg.set_cpe("foo", "bar");
-        let package = finalize_test_package(pkg);
+        let mut pkg = make_test_package();
+        pkg.set_cpe("foo", "bar").unwrap();
+        let package = pkg.finalize().unwrap();
         assert_eq!(package.cpe_vendor, Some("foo".into()));
         assert_eq!(package.cpe_product, Some("bar".into()));
     }

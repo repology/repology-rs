@@ -4,5 +4,8 @@ expression: res.unwrap_err()
 ---
 Error {
     context: "on line 1",
-    source: EmptyProjectNameSeed,
+    source: InvalidFieldValue {
+        field: "name",
+        error: Empty,
+    },
 }

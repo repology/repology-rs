@@ -89,15 +89,15 @@ impl FreeBsdParser {
             anyhow!("unexpectedly short port path (expected at least category/name)")
         })?;
 
-        pkg.set_names(package_name, NameType::BinName | NameType::ProjectNameSeed);
+        pkg.set_names(package_name, NameType::BinName | NameType::ProjectNameSeed)?;
         pkg.set_names(
             format!("{port_category}/{port_name}"),
             NameType::SrcName | NameType::DisplayName | NameType::TrackName,
-        );
-        pkg.set_version_stripped(version, &VERSION_STRIPPER);
-        pkg.set_summary(pkgdata.comment);
-        pkg.add_maintainers(extract_maintainers(pkgdata.maintainer));
-        pkg.add_categories(pkgdata.categories.split_ascii_whitespace());
+        )?;
+        pkg.set_version_stripped(version, &VERSION_STRIPPER)?;
+        pkg.set_summary(pkgdata.comment)?;
+        pkg.add_maintainers(extract_maintainers(pkgdata.maintainer))?;
+        pkg.add_categories(pkgdata.categories.split_ascii_whitespace())?;
         pkg.add_links(
             LinkType::UpstreamHomepage,
             pkgdata.www.split_ascii_whitespace(),
