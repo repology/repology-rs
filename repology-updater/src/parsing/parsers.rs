@@ -31,7 +31,7 @@ pub fn create_parser_options_json(
     match name {
         "FreeBsdParser" | "FreeBSDIndexParser" => Ok(Box::new(freebsd::FreeBsdParser {})),
         "StalIxParser" | "StalixJsonParser" => Ok(Box::new(stalix::StalIxParser {})),
-        "TinCanParser" => Ok(Box::new(tincan::TinCanParser {})),
+        "TinCanParser" | "TinCanGitParser" => Ok(Box::new(tincan::TinCanParser {})),
         "YacpParser" | "YACPJsonParser" => Ok(Box::new(yacp::YacpParser {})),
         "RepodataParser" => {
             let options: repodata::RepodataParserOptions = serde_json::from_value(options)?;
