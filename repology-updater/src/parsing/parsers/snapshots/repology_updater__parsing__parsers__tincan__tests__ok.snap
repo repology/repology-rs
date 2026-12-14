@@ -31,7 +31,7 @@ expression: res.unwrap()
             "avs.origami@gmail.com",
         ],
         extrafields: {
-            "patches": ManyValues(
+            "patch": ManyValues(
                 [
                     "files/musl.patch",
                 ],

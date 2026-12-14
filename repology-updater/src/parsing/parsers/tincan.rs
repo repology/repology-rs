@@ -85,7 +85,7 @@ impl TinCanParser {
             }
         }
 
-        pkg.set_extra_field_many("patches", patches);
+        pkg.set_extra_field_many("patch", patches);
 
         Ok(process(pkg)?)
     }
