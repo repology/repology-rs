@@ -20,12 +20,19 @@ pub enum NormalizationError {
     ContainsNewlines,
 }
 
-pub fn normalize_string(input: Cow<'_, str>) -> Result<Cow<'_, str>, NormalizationError> {
-    // XXX: while python impl did normalize the string here, we just check
-    // for sanity as a baseline; will only inplement normalization if it's
-    // actually needed
-    if input.trim().len() != input.len() {
-        return Err(NormalizationError::NotTrimmed);
+pub fn normalize_string(mut input: Cow<'_, str>) -> Result<Cow<'_, str>, NormalizationError> {
+    match &mut input {
+        Cow::Owned(owned) => {
+            let trimmed = owned.trim();
+            let range = owned
+                .substr_range(trimmed)
+                .expect("version is a substring of orig_version by construction");
+            owned.drain(..range.start);
+            owned.truncate(range.end - range.start);
+        }
+        Cow::Borrowed(borrowed) => {
+            *borrowed = borrowed.trim();
+        }
     }
     if input.is_empty() {
         return Err(NormalizationError::Empty);
@@ -70,6 +77,7 @@ static ALLOWED_SCHEMAS: &[&str] = &[
 pub fn normalize_url(input: Cow<'_, str>) -> Result<String, NormalizationError> {
     let input = normalize_string(input)?;
     if input.len() > MAX_URL_LEN {
+        // TODO: could also check length of domain part (max length is 253 bytes)
         return Err(NormalizationError::UrlTooLong);
     }
     let Some(schema_pos) = input.find("://") else {
@@ -119,11 +127,71 @@ mod tests {
     const MAGIC_CAPACITY: usize = 0xff;
 
     #[test]
-    fn test_lowercase_string() {
-        assert_matches!(lowercase_string("foobar".into()), Cow::Borrowed(s) if s == "foobar");
-        assert_matches!(lowercase_string("FooBar".into()), Cow::Owned(s) if s == "foobar");
-        assert_matches!(lowercase_string("foobar".to_string().into()), Cow::Owned(s) if s == "foobar");
-        assert_matches!(lowercase_string("FooBar".to_string().into()), Cow::Owned(s) if s == "foobar");
+    fn test_normalize_string_borrowed() {
+        let res = normalize_string("FOO bar".into()).unwrap();
+        assert!(Cow::is_borrowed(&res));
+        assert_eq!(res, "FOO bar");
+
+        let res = normalize_string(" FOO bar ".into()).unwrap();
+        assert!(Cow::is_borrowed(&res));
+        assert_eq!(res, "FOO bar");
+    }
+
+    #[test]
+    fn test_normalize_string_owned() {
+        let res = normalize_string("FOO bar".to_string().into()).unwrap();
+        assert!(Cow::is_owned(&res));
+        assert_eq!(res, "FOO bar");
+
+        let res = normalize_string(" FOO bar ".to_string().into()).unwrap();
+        assert!(Cow::is_owned(&res));
+        assert_eq!(res, "FOO bar");
+    }
+
+    #[test]
+    fn test_normalize_string_no_realloc() {
+        let mut input = String::with_capacity(MAGIC_CAPACITY);
+        input.push_str(" FOO bar ");
+        let output = normalize_string(input.into()).unwrap().into_owned();
+        assert_eq!(output.capacity(), MAGIC_CAPACITY);
+    }
+
+    #[test]
+    fn test_normalize_string_errors() {
+        assert_matches!(
+            normalize_string("".into()).unwrap_err(),
+            NormalizationError::Empty
+        );
+        assert_matches!(
+            normalize_string(" ".into()).unwrap_err(),
+            NormalizationError::Empty
+        );
+        assert_matches!(
+            normalize_string("foo\nbar".into()).unwrap_err(),
+            NormalizationError::ContainsNewlines
+        );
+    }
+
+    #[test]
+    fn test_lowercase_string_borrowed() {
+        let res = lowercase_string("foobar".into());
+        assert!(Cow::is_borrowed(&res));
+        assert_eq!(res, "foobar");
+
+        let res = lowercase_string("FooBar".into());
+        assert!(Cow::is_owned(&res));
+        assert_eq!(res, "foobar");
+    }
+
+    #[test]
+    fn test_lowercase_string_owned() {
+        let res = lowercase_string("foobar".to_string().into());
+        assert!(Cow::is_owned(&res));
+        assert_eq!(res, "foobar");
+
+        let res = lowercase_string("FooBar".to_string().into());
+        assert!(Cow::is_owned(&res));
+        assert_eq!(res, "foobar");
     }
 
     #[test]
@@ -135,65 +203,38 @@ mod tests {
     }
 
     #[test]
-    fn test_normalize_string() {
-        assert_matches!(normalize_string("FOO bar".into()).unwrap(), Cow::Borrowed(s) if s == "FOO bar");
-        assert_matches!(normalize_string("FOO bar".to_string().into()).unwrap(), Cow::Owned(s) if s == "FOO bar");
+    fn test_normalize_url_borrowed() {
+        let res = normalize_url(" https://example.com/path ".into()).unwrap();
+        assert_eq!(res, "https://example.com/path");
 
-        assert_matches!(
-            normalize_string(" foo".into()).unwrap_err(),
-            NormalizationError::NotTrimmed
-        );
-        assert_matches!(
-            normalize_string("foo ".into()).unwrap_err(),
-            NormalizationError::NotTrimmed
-        );
-        assert_matches!(
-            normalize_string(" foo ".into()).unwrap_err(),
-            NormalizationError::NotTrimmed
-        );
-        assert_matches!(
-            normalize_string(" ".into()).unwrap_err(),
-            NormalizationError::NotTrimmed
-        );
-        assert_matches!(
-            normalize_string("".into()).unwrap_err(),
-            NormalizationError::Empty
-        );
-        assert_matches!(
-            normalize_string("foo\nbar".into()).unwrap_err(),
-            NormalizationError::ContainsNewlines
-        );
+        let res = normalize_url(" https://example.com ".into()).unwrap();
+        assert_eq!(res, "https://example.com/");
+
+        let res = normalize_url(" HTTPS://EXAMPLE.COM/PATH ".into()).unwrap();
+        assert_eq!(res, "https://example.com/PATH");
     }
 
     #[test]
-    fn test_normalize_url() {
-        assert_eq!(
-            normalize_url("https://example.com/".into()).unwrap(),
-            "https://example.com/"
-        );
-        assert_eq!(
-            normalize_url("https://example.com/path".into()).unwrap(),
-            "https://example.com/path"
-        );
-        assert_eq!(
-            normalize_url("https://example.com".into()).unwrap(),
-            "https://example.com/"
-        );
-        assert_eq!(
-            normalize_url("HTTPS://EXAMPLE.COM".into()).unwrap(),
-            "https://example.com/"
-        );
-        assert_eq!(
-            normalize_url("HTTPS://EXAMPLE.COM/PATH".into()).unwrap(),
-            "https://example.com/PATH"
-        );
+    fn test_normalize_url_owned() {
+        let res = normalize_url(" https://example.com/path ".to_string().into()).unwrap();
+        assert_eq!(res, "https://example.com/path");
+
+        let res = normalize_url(" https://example.com ".to_string().into()).unwrap();
+        assert_eq!(res, "https://example.com/");
+
+        let res = normalize_url(" HTTPS://EXAMPLE.COM/PATH ".to_string().into()).unwrap();
+        assert_eq!(res, "https://example.com/PATH");
     }
 
     #[test]
     fn test_normalize_url_errors() {
         assert_matches!(
-            normalize_url("  example.com  ".into()).unwrap_err(),
-            NormalizationError::NotTrimmed
+            normalize_url("".into()).unwrap_err(),
+            NormalizationError::Empty
+        );
+        assert_matches!(
+            normalize_url(" ".into()).unwrap_err(),
+            NormalizationError::Empty
         );
         assert_matches!(
             normalize_url("example.com".into()).unwrap_err(),

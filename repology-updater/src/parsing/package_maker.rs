@@ -246,11 +246,16 @@ impl PackageMaker {
         &mut self,
         summary: impl Into<Cow<'a, str>>,
     ) -> Result<&mut Self, PackageMakerError> {
-        let summary = normalization::normalize_string(summary.into())
-            .in_field("summary")?
-            .into_owned();
+        let summary = match normalization::normalize_string(summary.into()) {
+            Ok(summary) => summary.into_owned(),
+            Err(error) => {
+                self.log_error(format!("bad `summary`: {}", error));
+                return Ok(self);
+            }
+        };
         if summary.len() > MAX_SUMMARY_LENGTH {
-            return Err(PackageMakerError::FieldTooLong { field: "summary" });
+            self.log_error("`summary` is too long");
+            return Ok(self);
         }
         self.summary = Some(summary);
         Ok(self)
@@ -328,17 +333,23 @@ impl PackageMaker {
         link_type: LinkType,
         url: impl Into<Cow<'a, str>>,
     ) -> Result<&mut Self, PackageMakerError> {
-        let url = url.into();
+        let url = match normalization::normalize_url(url.into()) {
+            Ok(url) => url,
+            Err(error) => {
+                self.log_error(format!("bad `link`: {}", error));
+                return Ok(self);
+            }
+        };
         if let Some((url, fragment)) = url.split_once('#') {
             self.links.push(Link {
                 r#type: link_type,
-                url: normalization::normalize_url(url.into()).in_field("link")?,
-                fragment: Some(fragment.to_owned()),
+                url: url.into(),
+                fragment: Some(fragment.into()),
             });
         } else {
             self.links.push(Link {
                 r#type: link_type,
-                url: normalization::normalize_url(url).in_field("link")?,
+                url,
                 fragment: None,
             });
         }
@@ -527,6 +538,8 @@ impl PackageMaker {
 mod tests {
     use super::*;
 
+    use std::assert_matches;
+
     fn make_test_package() -> PackageMaker {
         let mut pkg = PackageMaker::default();
         // set mandatory fields
@@ -592,6 +605,22 @@ mod tests {
 
         assert_eq!(package.version, "1.2.3".to_string());
         assert_eq!(package.rawversion, "0:1.2.3-4".to_string());
+    }
+
+    #[test]
+    fn test_summary() {
+        let mut pkg = make_test_package();
+        pkg.set_summary(" Foo bar ").unwrap();
+        let package = pkg.finalize().unwrap();
+        assert_eq!(package.summary.as_deref(), Some("Foo bar"));
+    }
+
+    #[test]
+    fn test_summary_error() {
+        let mut pkg = make_test_package();
+        pkg.set_summary("Foo\nBar").unwrap();
+        let package = pkg.finalize().unwrap();
+        assert_eq!(package.summary.as_deref(), None);
     }
 
     #[test]
@@ -733,17 +762,14 @@ mod tests {
     #[test]
     fn test_add_link_no_fragment() {
         let mut pkg = make_test_package();
-        pkg.add_link(LinkType::UpstreamHomepage, "https://example.com/")
+        pkg.add_link(LinkType::UpstreamHomepage, "https://example.com/foo")
             .unwrap();
         let package = pkg.finalize().unwrap();
-        assert_eq!(
-            package.links,
-            vec![Link {
-                r#type: LinkType::UpstreamHomepage,
-                url: "https://example.com/".to_string(),
-                fragment: None,
-            }],
-        );
+        assert_eq!(package.links.len(), 1);
+        assert_eq!(package.links[0].r#type, LinkType::UpstreamHomepage);
+        assert_eq!(package.links[0].url, "https://example.com/foo");
+        assert_matches!(package.links[0].fragment, None);
+        //assert!(package.log_lines.is_empty()); // TODO: for now logs are lost in finalization
     }
 
     #[test]
@@ -752,14 +778,33 @@ mod tests {
         pkg.add_link(LinkType::UpstreamHomepage, "https://example.com/foo#frag")
             .unwrap();
         let package = pkg.finalize().unwrap();
-        assert_eq!(
-            package.links,
-            vec![Link {
-                r#type: LinkType::UpstreamHomepage,
-                url: "https://example.com/foo".to_string(),
-                fragment: Some("frag".to_string()),
-            }],
-        );
+        assert_eq!(package.links.len(), 1);
+        assert_eq!(package.links[0].r#type, LinkType::UpstreamHomepage);
+        assert_eq!(package.links[0].url, "https://example.com/foo");
+        assert_matches!(package.links[0].fragment.as_deref(), Some("frag"));
+        //assert!(package.log_lines.is_empty()); // TODO: for now logs are lost in finalization
+    }
+
+    #[test]
+    fn test_add_link_error() {
+        let mut pkg = make_test_package();
+        pkg.add_link(LinkType::UpstreamHomepage, "example.com/foo#frag")
+            .unwrap();
+        let package = pkg.finalize().unwrap();
+        assert!(package.links.is_empty());
+        //assert!(!package.log_lines.is_empty()); // TODO: for now logs are lost in finalization
+    }
+
+    #[test]
+    fn test_add_links() {
+        let mut pkg = make_test_package();
+        pkg.add_links(
+            LinkType::UpstreamHomepage,
+            vec!["https://first.com/", "https://second.com/"],
+        )
+        .unwrap();
+        let package = pkg.finalize().unwrap();
+        assert_eq!(package.links.len(), 2);
     }
 
     #[test]
