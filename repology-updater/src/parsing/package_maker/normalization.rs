@@ -84,10 +84,6 @@ pub fn normalize_url(input: Cow<'_, str>) -> Result<String, NormalizationError> 
         return Err(NormalizationError::UrlWithoutSchema);
     };
 
-    if let Cow::Owned(s) = &input {
-        eprintln!("{}", s.capacity());
-    }
-
     let url = if let Some(slash_pos) = input[schema_pos + 3..]
         .find('/')
         .map(|rel| schema_pos + 3 + rel)
