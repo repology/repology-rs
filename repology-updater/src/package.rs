@@ -15,6 +15,7 @@ pub struct Link {
 }
 
 #[derive(Debug, PartialEq, Eq, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
 pub enum ExtraField {
     OneValue(String),
     ManyValues(Vec<String>),
