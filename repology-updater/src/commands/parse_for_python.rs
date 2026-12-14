@@ -46,8 +46,11 @@ impl ParseForPythonCommand {
         });
 
         if let Err(error) = res {
-            serde_json::to_writer(std::io::stdout(), &json!({"exception": error.to_string()}))
-                .unwrap();
+            serde_json::to_writer(
+                std::io::stdout(),
+                &json!({"exception": format!("{:#}", error)}),
+            )
+            .unwrap();
             println!();
         } else {
             println!(r#"{{"finish":true}}"#);
