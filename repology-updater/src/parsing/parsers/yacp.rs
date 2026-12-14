@@ -80,7 +80,7 @@ impl PackageParser for YacpParser {
 
         for (npackage, package) in data.packages.into_iter().enumerate() {
             Self::process_package(package, process)
-                .with_context(|| format!("entry #{}", npackage + 1))?;
+                .with_context(|| format!("failed to process entry #{}", npackage + 1))?;
         }
 
         Ok(())
