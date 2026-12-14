@@ -28,6 +28,7 @@ faine = { version = "0.2.1", default-features = false }
 futures-util = { version = "0.3.34", default-features = false }
 itertools = "0.15.0"
 libversion = "0.3.3"
+nix = { version = "0.32.0", default-features = false, features = ["resource"] }
 pyo3 = { version = "0.29.3", features = ["auto-initialize"] }
 rayon = "1.12.0"
 regex = "1.13.1"

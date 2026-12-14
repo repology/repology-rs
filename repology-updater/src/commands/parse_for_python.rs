@@ -45,6 +45,13 @@ impl ParseForPythonCommand {
             Ok(())
         });
 
+        println!(
+            r#"{{"log":"Rust process peak RSS {}"}}"#,
+            nix::sys::resource::getrusage(nix::sys::resource::UsageWho::RUSAGE_SELF)
+                .unwrap()
+                .max_rss()
+        );
+
         if let Err(error) = res {
             serde_json::to_writer(
                 std::io::stdout(),
