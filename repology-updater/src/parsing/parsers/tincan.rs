@@ -74,13 +74,17 @@ impl TinCanParser {
         for source in &pkgdata.meta.sources {
             if source.contains("://") {
                 pkg.add_link(LinkType::UpstreamDownload, source)?;
-            } else if source.starts_with("files/") && source.ends_with(".patch") {
-                if !std::fs::exists(package_path_absolute.join(source))? {
+            } else if let Some(patch) = source.strip_prefix("files/")
+                && patch.ends_with(".patch")
+            {
+                // XXX: left as is for compatibility purpose, but putting
+                // full path starting with files/ into extra_fields
+                if std::fs::exists(package_path_absolute.join(source))? {
+                    patches.push(patch);
+                } else {
                     bail!(
                         "patch file {source} mentioned in meta.sources section was not found on the file system"
                     );
-                } else {
-                    patches.push(source);
                 }
             }
         }

@@ -33,7 +33,7 @@ expression: res.unwrap()
         extrafields: {
             "patch": ManyValues(
                 [
-                    "files/musl.patch",
+                    "musl.patch",
                 ],
             ),
         },
